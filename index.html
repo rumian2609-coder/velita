@@ -199,6 +199,8 @@ main:focus { outline: none; }
   min-height: 112px;
 }
 .footer-wordmark { font-size: 40px; }
+.footer-identity { min-width: 0; padding-block: 16px; }
+.footer-founder { font-size: 12px; line-height: 1.5; opacity: .85; max-width: 320px; }
 .social-link {
   display: inline-flex;
   align-items: center;
@@ -342,7 +344,10 @@ main:focus { outline: none; }
 
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <a class="wordmark footer-wordmark" href="index.html" aria-label="Velita home">Velita</a>
+      <div class="footer-identity">
+        <a class="wordmark footer-wordmark" href="index.html" aria-label="Velita home">Velita</a>
+        <p class="footer-founder">Velita is an independent app development studio founded and operated by Rumian Ivanov.</p>
+      </div>
       <a class="social-link" href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer" aria-label="Velita on Instagram (opens in a new tab)">Instagram</a>
     </div>
   </footer>
