@@ -2,394 +2,129 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#4B3528">
-  <title>Velita — Ideas, taking shape.</title>
-  <meta name="description" content="An independent, founder-led creative studio exploring, designing and developing its own digital products.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#130a07">
   <link rel="canonical" href="https://www.velita.co/">
-  <link rel="icon" href="favicon.png" type="image/png">
-
+  <meta property="og:url" content="https://www.velita.co/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Velita">
   <meta property="og:title" content="Velita — Ideas, taking shape.">
-  <meta property="og:description" content="An independent, founder-led creative studio exploring, designing and developing its own digital products.">
-  <meta property="og:url" content="https://www.velita.co/">
-  <meta property="og:image" content="https://www.velita.co/assets/images/signature-home.jpg">
-  <meta property="og:image:width" content="1920">
-  <meta property="og:image:height" content="1280">
-  <meta property="og:image:alt" content="A sculptural cocoa ribbon forming the Velita V in warm light">
+  <meta property="og:description" content="An independent software studio in Rotterdam creating apps for everyday life.">
+  <meta property="og:image" content="https://www.velita.co/assets/images/copper.jpg">
+  <meta property="og:image:alt" content="A fine copper ribbon curling in the light">
   <meta name="twitter:card" content="summary_large_image">
-
-  <link rel="preload" href="assets/fonts/manrope-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/parisienne-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-
-  <style>
-@font-face {
-  font-family: Parisienne;
-  src: url("assets/fonts/parisienne-latin-400.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: Manrope;
-  src: url("assets/fonts/manrope-latin-variable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400 600;
-  font-display: swap;
-}
-:root {
-  --brown: #4B3528;
-  --cream: #E9DFD3;
-  --gutter: clamp(24px, 6.3vw, 112px);
-  color-scheme: dark;
-}
-*, ::before, ::after { box-sizing: border-box; }
-html { background: var(--brown); scroll-behavior: smooth; }
-body {
-  margin: 0;
-  background: var(--brown);
-  color: var(--cream);
-  font-family: Manrope, Arial, sans-serif;
-  font-weight: 400;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-h1, h2, p { margin: 0; }
-h1, h2 { font-weight: 400; letter-spacing: -.06em; }
-a {
-  color: inherit;
-  text-decoration: none;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-a:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
-main:focus { outline: none; }
-::selection { background: var(--cream); color: var(--brown); }
-.wrap {
-  width: calc(100% - var(--gutter) * 2);
-  max-width: 1680px;
-  margin-inline: auto;
-}
-.skip-link {
-  position: fixed;
-  z-index: 20;
-  top: 16px;
-  left: 16px;
-  padding: 10px 16px;
-  background: var(--cream);
-  color: var(--brown);
-  transform: translateY(-170%);
-}
-.skip-link:focus { transform: none; }
-.site-header { position: absolute; inset: 0 0 auto; z-index: 5; }
-.header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 126px;
-}
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  font-family: Parisienne, cursive;
-  font-size: clamp(44px, 4.1vw, 60px);
-  line-height: 1.2;
-}
-.site-nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(24px, 3.2vw, 48px);
-  font-size: 15px;
-}
-.site-nav a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 48px;
-  transition: opacity 160ms ease;
-}
-.site-nav a:not([aria-current="page"]) { opacity: .83; }
-.site-nav a:hover { opacity: 1; }
-.site-nav a[aria-current="page"] {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 7px;
-}
-.scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-.scene picture { display: block; width: 100%; height: 100%; }
-.scene img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transform: translate3d(var(--scene-x, 0px), var(--scene-y, 0px), 0) scale(1.02);
-  transition: transform 900ms cubic-bezier(.2, .6, .3, 1);
-}
-.scene-shade {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: rgba(30, 17, 10, .08);
-  pointer-events: none;
-}
-.hero {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: clamp(780px, 68.6vw, 1120px);
-  overflow: hidden;
-  background: var(--brown);
-}
-.hero-copy { position: relative; z-index: 2; padding-block: 220px 170px; }
-.hero h1 {
-  font-size: clamp(76px, 8.3vw, 128px);
-  line-height: 1.03;
-  max-width: 850px;
-}
-.hero-description {
-  max-width: 560px;
-  margin-top: 26px;
-  font-size: clamp(20px, 2vw, 30px);
-  line-height: 1.45;
-  letter-spacing: -.035em;
-}
-.approach {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: clamp(390px, 31.8vw, 540px);
-  overflow: hidden;
-  background: var(--cream);
-  color: var(--brown);
-}
-.approach .scene img { object-position: center 57%; }
-.approach-copy { position: relative; z-index: 2; padding-block: 86px; }
-.approach h2 {
-  max-width: 690px;
-  font-size: clamp(44px, 4.7vw, 72px);
-  line-height: 1.06;
-}
-.approach p {
-  max-width: 670px;
-  margin-top: 25px;
-  font-size: clamp(17px, 1.6vw, 24px);
-  line-height: 1.55;
-  letter-spacing: -.035em;
-}
-.approach ::selection { color: var(--cream); background: var(--brown); }
-.site-footer { position: relative; z-index: 2; background: var(--brown); }
-.footer-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  min-height: 112px;
-}
-.footer-wordmark { font-size: 40px; }
-.footer-identity { min-width: 0; padding-block: 16px; }
-.footer-founder { font-size: 12px; line-height: 1.5; opacity: .85; max-width: 320px; }
-.social-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 48px;
-  font-size: 14px;
-}
-.social-link:hover { text-decoration: underline; text-underline-offset: 5px; }
-
-@media (min-width: 1800px) {
-  .hero-copy { padding-block: 260px 200px; }
-}
-@media (max-width: 1000px) {
-  .header-inner { min-height: 108px; }
-  .wordmark { font-size: 48px; }
-  .site-nav { font-size: 14px; gap: 28px; }
-  .hero { min-height: 800px; }
-  .hero h1 { font-size: 80px; }
-  .hero-description { max-width: 400px; font-size: 23px; }
-  .hero .scene img { object-position: 53% center; }
-  .approach { min-height: 410px; }
-  .approach h2 { font-size: 52px; }
-  .approach p { max-width: 420px; font-size: 19px; }
-}
-@media (max-width: 700px) {
-  :root { --gutter: 26px; }
-  .header-inner { min-height: 96px; gap: 16px; }
-  .wordmark { font-size: 40px; }
-  .site-nav { font-size: 13px; gap: 19px; }
-  .hero {
-    min-height: 850px;
-    min-height: max(830px, 100svh);
-    align-items: flex-start;
-  }
-  .hero .scene img { object-position: center; transform: none; }
-  .hero .scene-shade { display: none; }
-  .hero-copy { padding-block: 160px 430px; }
-  .hero h1 {
-    font-size: clamp(53px, 12.2vw, 82px);
-    line-height: 1.05;
-    letter-spacing: -.055em;
-    max-width: 540px;
-  }
-  .hero-description {
-    max-width: 340px;
-    margin-top: 22px;
-    font-size: 19px;
-    line-height: 1.5;
-    letter-spacing: -.025em;
-  }
-  .approach {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    min-height: 0;
-    padding-bottom: 0;
-  }
-  .approach-copy { order: 1; padding-block: 62px 42px; }
-  .approach h2 { max-width: 460px; font-size: clamp(38px, 9.3vw, 60px); }
-  .approach p { max-width: 370px; font-size: 17px; margin-top: 23px; }
-  .approach .scene { position: relative; inset: auto; order: 2; height: 240px; }
-  .approach .scene img { object-position: 75% 68%; transform: scale(1.12); }
-  .footer-inner { min-height: 96px; }
-  .footer-wordmark { font-size: 34px; }
-  .social-link { font-size: 13px; }
-}
-@media (max-width: 370px) {
-  :root { --gutter: 20px; }
-  .wordmark { font-size: 35px; }
-  .site-nav { gap: 14px; font-size: 12px; }
-  .hero-copy { padding-top: 145px; }
-  .hero h1 { font-size: 47px; }
-  .hero-description { font-size: 17px; max-width: 270px; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-copy { animation: content-in 650ms cubic-bezier(.2, .65, .3, 1) both; }
-  @keyframes content-in {
-    from { opacity: 0; transform: translateY(9px); }
-    to { opacity: 1; transform: none; }
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, ::before, ::after { animation: none !important; transition: none !important; }
-}
-  </style>
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "Velita",
-    "url": "https://www.velita.co/",
-    "logo": "https://www.velita.co/favicon.png",
-    "description": "An independent creative development studio exploring, designing and building its own digital products.",
-    "email": "hello@velita.co",
-    "sameAs": ["https://www.instagram.com/velita_apps/"]
-  }
-  </script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Velita","url":"https://www.velita.co/","logo":"https://www.velita.co/favicon.png","description":"An independent software studio in Rotterdam creating apps for everyday life.","email":"hello@velita.co","sameAs":["https://www.instagram.com/velita_apps/"]}</script>
+  <title>Velita — Independent software studio in Rotterdam</title>
+  <meta name="description" content="Velita is an independent software studio in Rotterdam, founded by Rumian Ivanov. We design and build our own apps for iOS and Android.">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="stylesheet" href="studio.css">
 </head>
-
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <a class="wordmark" href="index.html" aria-label="Velita home">Velita</a>
-      <nav class="site-nav" aria-label="Main navigation">
-        <a href="index.html" aria-current="page">Home</a>
-        <a href="about.html">Studio</a>
-        <a href="contact.html">Contact</a>
+  <a class="skip" href="#main">Skip to content</a>
+  <header id="mast">
+    <div class="topbar">
+      <a href="#home" class="signature" aria-label="Velita home">Velita</a>
+      <nav class="desktop" aria-label="Main">
+        <a class="roll" href="#studio">Studio</a>
+        <a class="roll" href="#work">Work</a>
+        <a class="roll" href="#contact">Contact</a>
       </nav>
-    </div>
-  </header>
-
-  <main id="main" tabindex="-1">
-    <section class="hero" data-scene aria-labelledby="home-title">
-      <div class="scene" aria-hidden="true">
-        <picture>
-          <source media="(max-width:700px)" srcset="assets/images/signature-home-mobile.jpg">
-          <img src="assets/images/signature-home.jpg" width="1920" height="1280" alt="" fetchpriority="high">
-        </picture>
+      <div class="tools">
+        <button type="button" class="sound" aria-pressed="false" aria-label="Ambient sound">
+          <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="soundText">Sound off</span>
+        </button>
+        <button type="button" id="toggle" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button>
       </div>
-      <div class="scene-shade" aria-hidden="true"></div>
-
-      <div class="wrap hero-copy">
-        <h1 id="home-title">Ideas,<br>taking shape.</h1>
-        <p class="hero-description">An independent studio creating<br> digital products.</p>
+    </div>
+    <nav id="menu" aria-label="Mobile" inert>
+      <div><a href="#home">Home</a><a href="#studio">Studio</a><a href="#work">Work</a><a href="#contact">Contact</a></div>
+      <a href="mailto:hello@velita.co">hello@velita.co</a>
+    </nav>
+  </header>
+  <main id="main">
+    <div class="opening" id="home">
+      <section class="hero" aria-labelledby="heading">
+        <div class="stage" aria-hidden="true">
+          <div class="camera">
+            <div class="ribbon">
+              <img src="assets/images/copper.jpg" fetchpriority="high" alt="">
+              <div class="glint"></div>
+            </div>
+          </div>
+          <div class="wash"></div>
+          <div class="motes"></div>
+        </div>
+        <div class="intro">
+          <h1 id="heading"><span class="line"><span>Ideas,</span></span> <span class="line"><span>taking <em>shape.</em></span></span></h1>
+          <p>An independent software studio crafting<br class="wide"> apps for everyday life.</p>
+        </div>
+        <div class="hero-foot">
+          <a class="scroll" href="#studio"><span aria-hidden="true"></span>Scroll to explore</a>
+          <div class="location">
+            <svg viewBox="0 0 32 32" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="6.8" ry="14"/><path d="M2 16h28M4.6 8.3Q16 13 27.4 8.3M4.6 23.7Q16 19 27.4 23.7"/></svg>
+            <span>Rotterdam, NL</span><time aria-label="Time in Rotterdam"></time>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="studio panel" id="studio" aria-labelledby="studioTitle">
+      <div class="paper" aria-hidden="true"><img src="assets/images/signature-cream.jpg" alt=""></div>
+      <div class="studio-copy reveal">
+        <div class="eyebrow"><span class="flower" aria-hidden="true"></span>The studio</div>
+        <h2 id="studioTitle">Independent<br>by <em>design.</em></h2>
+        <p>Velita is a software studio in Rotterdam founded by Rumian Ivanov. We design and build our own apps for iOS and Android, one at a time.</p>
+        <button class="under" id="read" type="button" aria-haspopup="dialog">Our approach<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 2v16M2 10h16"/></svg></button>
       </div>
     </section>
-
-    <section class="approach" aria-labelledby="approach-title">
-      <div class="scene" aria-hidden="true">
-        <img src="assets/images/signature-approach.jpg" width="1774" height="887" alt="" loading="lazy" decoding="async">
+    <section class="work panel" id="work" aria-labelledby="workTitle">
+      <div class="work-copy reveal">
+        <div class="eyebrow"><span class="spark" aria-hidden="true"></span>In development</div>
+        <h2 id="workTitle">Project <em>Nova</em></h2>
+        <p>Our first app is taking shape under the working name Nova. We’re keeping the details quiet for now.</p>
+        <a class="under" href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer">Follow the studio <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.3"/><circle cx="17.5" cy="6.5" r=".6"/></svg></a>
       </div>
-      <div class="wrap approach-copy">
-        <h2 id="approach-title">From a spark<br>to something real.</h2>
-        <p>We explore, design and develop a few ideas with care.</p>
-      </div>
+      <figure class="sculpture">
+        <canvas id="nova" width="800" height="800" aria-label="An interactive sculpture of looping copper threads. Drag to turn it, or focus it and use the arrow keys." tabindex="0" role="img"></canvas>
+        <figcaption>
+          <button type="button" id="spin" aria-label="Pause sculpture"><svg viewBox="0 0 20 20" width="17" height="17" fill="currentColor" aria-hidden="true"><path class="pause" d="M5 4h3v12H5zM12 4h3v12h-3z"/><path class="play" d="M6 3l11 7-11 7z"/></svg></button>
+          <span>Drag to rotate</span>
+          <button id="reset" type="button" aria-label="Reset sculpture"><svg viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.2" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 1v5m0 8v5M1 10h5m8 0h5"/></svg></button>
+        </figcaption>
+      </figure>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <div class="footer-identity">
-        <a class="wordmark footer-wordmark" href="index.html" aria-label="Velita home">Velita</a>
-        <p class="footer-founder">Velita is an independent app development studio founded and operated by Rumian Ivanov.</p>
+  <footer class="contact panel" id="contact" aria-labelledby="contactTitle">
+    <picture class="closeup" aria-hidden="true"><source media="(max-width: 700px)" srcset="assets/images/signature-contact-mobile.jpg"><img src="assets/images/signature-contact.jpg" alt=""></picture>
+    <div class="contact-copy reveal">
+      <div class="eyebrow"><span class="flower" aria-hidden="true"></span>Contact</div>
+      <h2 id="contactTitle">Say <em>hello.</em></h2>
+      <div class="address">
+        <a href="mailto:hello@velita.co">hello@velita.co</a>
+        <button id="copy" aria-label="Copy email address" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" fill="none" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></svg><span role="status"></span>
+        </button>
       </div>
-      <a class="social-link" href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer" aria-label="Velita on Instagram (opens in a new tab)">Instagram</a>
+    </div>
+    <div class="last">
+      <a class="signature" href="#home" aria-label="Velita home">Velita</a>
+      <span>© Velita <span id="year">2026</span></span>
+      <a class="roll" href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a class="roll" href="#home">Back to top</a>
     </div>
   </footer>
-
-  <script>
-  (() => {
-    "use strict";
-
-    const motion = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-
-    document.querySelectorAll("[data-scene]").forEach((section) => {
-      const image = section.querySelector(".scene img");
-      if (!image) return;
-
-      let frame = 0;
-
-      const reset = () => {
-        cancelAnimationFrame(frame);
-        image.style.removeProperty("--scene-x");
-        image.style.removeProperty("--scene-y");
-      };
-
-      section.addEventListener("pointermove", (event) => {
-        if (!motion.matches || event.pointerType !== "mouse") return;
-
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(() => {
-          const bounds = section.getBoundingClientRect();
-          const x = (event.clientX - bounds.left) / bounds.width - .5;
-          const y = (event.clientY - bounds.top) / bounds.height - .5;
-
-          image.style.setProperty("--scene-x", (x * 8).toFixed(2) + "px");
-          image.style.setProperty("--scene-y", (y * 6).toFixed(2) + "px");
-        });
-      }, { passive: true });
-
-      section.addEventListener("pointerleave", reset);
-
-      if (motion.addEventListener) motion.addEventListener("change", reset);
-      else motion.addListener(reset);
-    });
-  })();
-  </script>
+  <dialog id="approach" aria-labelledby="noteTitle">
+    <div class="note">
+      <button class="dismiss" type="button" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+      <div class="eyebrow"><span class="flower" aria-hidden="true"></span>Our approach</div>
+      <h2 id="noteTitle">One app<br>at a <em>time.</em></h2>
+      <p>We start with something we wish our phones did a little better. Before we think about screens or features, we try to describe that moment in one sentence.</p>
+      <p>Then we build the smallest version we can use ourselves. A label that makes us hesitate, a tap we keep missing, a step we always skip. Those details tell us what to change next.</p>
+      <p>Staying independent gives us the time to keep doing that, even after an app is out in the world.</p>
+      <div class="signature">Velita</div>
+    </div>
+  </dialog>
+  <script src="nova.js"></script>
+  <script src="studio.js"></script>
 </body>
 </html>
