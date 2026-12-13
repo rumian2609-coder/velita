@@ -42,10 +42,6 @@
   phone.addEventListener('change',()=>showMenu(false));
   mast.addEventListener('focusin',()=>mast.classList.remove('down'));
 
-  const note=$('#approach');
-  $('#read').onclick=()=>note.showModal();
-  $('.dismiss').onclick=()=>note.close();
-  note.addEventListener('click',e=>{if(e.target===note)note.close()});
   const copy=$('#copy'), message=copy.querySelector('span');
   let toast;
   copy.onclick=async()=>{
@@ -82,7 +78,7 @@
     const mark=mast.offsetHeight*.57;
     const active=rects.findIndex(r=>r.top<=h*.44&&r.bottom>h*.44);
     if(Math.abs(pos-reference)>8){
-      if(menu.inert && !note.open){
+      if(menu.inert){
         mast.classList.toggle('down',pos>reference && pos>mast.offsetHeight*1.35 && pos+h<document.body.scrollHeight-4 && !mast.matches(':has(:focus-visible)'));
       }
       reference=pos;

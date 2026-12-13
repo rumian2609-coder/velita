@@ -18,6 +18,7 @@
   <meta name="description" content="Velita is an independent software studio in Rotterdam, founded by Rumian Ivanov. We design and build our own apps for iOS and Android.">
   <link rel="icon" href="assets/favicon.png">
   <link rel="stylesheet" href="studio.css">
+  <link rel="stylesheet" href="inside.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -68,13 +69,58 @@
         </div>
       </section>
     </div>
-    <section class="studio panel" id="studio" aria-labelledby="studioTitle">
+    <section class="studio panel" id="studio" data-part="0" data-finish="copper" aria-label="The studio">
       <div class="paper" aria-hidden="true"><img src="assets/images/signature-cream.jpg" alt=""></div>
       <div class="studio-copy reveal">
         <div class="eyebrow"><span class="flower" aria-hidden="true"></span>The studio</div>
-        <h2 id="studioTitle">Independent<br>by <em>design.</em></h2>
-        <p>Velita is a software studio in Rotterdam founded by Rumian Ivanov. We design and build our own apps for iOS and Android, one at a time.</p>
-        <button class="under" id="read" type="button" aria-haspopup="dialog">Our approach<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 2v16M2 10h16"/></svg></button>
+        <div class="pages">
+          <div class="page" role="tabpanel" aria-labelledby="tab-studio" id="story-studio">
+            <h2 id="studioTitle">Independent<br>by <em>design.</em></h2>
+            <p>Velita is an independent software studio in Rotterdam, founded by Rumian Ivanov. We design and build our own apps for iOS and Android, one at a time.</p>
+          </div>
+          <div class="page" role="tabpanel" aria-labelledby="tab-approach" id="story-approach" hidden>
+            <h2>Layer<br>by <em>layer.</em></h2>
+            <p>We start with something we wish our phones did better. Then we build a version small enough to use ourselves. Every tap that makes us hesitate tells us where to look next.</p>
+          </div>
+          <div class="page" role="tabpanel" aria-labelledby="tab-detail" id="story-detail" hidden>
+            <h2>In the<br><em>details.</em></h2>
+            <p>Even an app icon has to earn its place on your home screen. Try the three finishes on our studio mark and see how the same letter changes with the light.</p>
+          </div>
+        </div>
+        <div class="chapters" role="tablist" aria-label="Inside Velita">
+          <button type="button" role="tab" id="tab-studio" aria-selected="true" aria-controls="story-studio">Overview</button>
+          <button type="button" role="tab" id="tab-approach" tabindex="-1" aria-selected="false" aria-controls="story-approach">Our approach</button>
+          <button type="button" role="tab" id="tab-detail" tabindex="-1" aria-selected="false" aria-controls="story-detail">Details</button>
+          <i aria-hidden="true"></i>
+        </div>
+      </div>
+      <div class="exhibit">
+        <div class="plinth" aria-hidden="true"></div>
+        <button type="button" class="model" aria-label="Separate the icon layers" aria-expanded="false">
+          <span class="object" aria-hidden="true">
+            <span class="plate foundation">
+              <span class="guides"><i></i><i></i><i></i><i></i></span>
+            </span>
+            <span class="plate silk">
+              <img src="assets/images/copper.jpg" alt="">
+            </span>
+            <span class="plate crystal">
+              <span class="letter">V</span>
+            </span>
+          </span>
+        </button>
+        <div class="options">
+          <button type="button" class="layer-btn" aria-expanded="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-6 10 6-10 5.6z"/><path d="M2 13l10 5.6L22 13"/><path d="M2 17l10 5.6L22 17"/></svg>
+            <span>Explore layers</span>
+          </button>
+          <div class="choices" role="group" aria-label="Choose icon finish" hidden>
+            <button type="button" data-color="copper" aria-label="Copper" aria-pressed="true" title="Copper"></button>
+            <button type="button" data-color="pearl" aria-label="Pearl" aria-pressed="false" title="Pearl"></button>
+            <button type="button" data-color="ink" aria-label="Ink" aria-pressed="false" title="Ink"></button>
+            <span aria-live="polite">Copper</span>
+          </div>
+        </div>
       </div>
     </section>
     <section class="work panel" id="work" aria-labelledby="workTitle">
@@ -113,18 +159,8 @@
       <a class="roll" href="#home">Back to top</a>
     </div>
   </footer>
-  <dialog id="approach" aria-labelledby="noteTitle">
-    <div class="note">
-      <button class="dismiss" type="button" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" fill="none" aria-hidden="true"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
-      <div class="eyebrow"><span class="flower" aria-hidden="true"></span>Our approach</div>
-      <h2 id="noteTitle">One app<br>at a <em>time.</em></h2>
-      <p>We start with something we wish our phones did a little better. Before we think about screens or features, we try to describe that moment in one sentence.</p>
-      <p>Then we build the smallest version we can use ourselves. A label that makes us hesitate, a tap we keep missing, a step we always skip. Those details tell us what to change next.</p>
-      <p>Staying independent gives us the time to keep doing that, even after an app is out in the world.</p>
-      <div class="signature">Velita</div>
-    </div>
-  </dialog>
   <script src="nova.js"></script>
-  <script src="studio.js"></script>
+  <script src="studio.js?v=dcc71319"></script>
+  <script src="inside.js"></script>
 </body>
 </html>
