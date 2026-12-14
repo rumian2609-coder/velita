@@ -1,19 +1,12 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
-  <meta name="referrer" content="no-referrer">
-  <title>Opening Velita Workspace</title>
-  <script>
-    const page = location.hash.slice(1)
-    const routes = ['overview','tracker','business','finance','projects','notes','activity','links']
-    const destination = routes.includes(page) ? page : page === 'tasks' ? 'tracker' : 'overview'
-    location.replace('https://velita-workspace-preview.daintyelm256.chatgpt.site/#' + destination)
-  </script>
-  <noscript><meta http-equiv="refresh" content="0;url=https://velita-workspace-preview.daintyelm256.chatgpt.site/#overview"></noscript>
-  <style>body{display:grid;place-items:center;min-height:100svh;margin:0;background:#100705;color:#fff0dd;font:1rem system-ui}a{color:inherit;text-underline-offset:.32em}</style>
-</head>
-<body><a href="https://velita-workspace-preview.daintyelm256.chatgpt.site/#overview" rel="noreferrer">Open Velita Workspace</a></body>
-</html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velita Workspace</title>
+<meta name="robots" content="noindex,nofollow">
+<script>
+ const page=location.hash.slice(1)
+ const destinations=['overview','projects','tracker','notes','business','links','finance','activity']
+ location.replace('/staff/'+(destinations.includes(page)?'#'+page:page==='tasks'?'#tracker':''))
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=/staff/"></noscript>
+</head><body><a href="/staff/">Open Velita Workspace</a></body></html>

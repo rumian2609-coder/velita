@@ -1,0 +1,215 @@
+/* Finance */
+#expense-picker,#page-tools[hidden],#recurrence[hidden],#custom-cycle[hidden]{display:none}
+/* One ledger, with files kept on their expense. */
+.finance-panel{padding:21px var(--inner) 10px;margin-bottom:var(--gap)}
+.order-hint,.ledger-head,.hint,.doc-hint{font-size:12px;color:var(--muted)}
+.doc-hint{margin:8px 0 15px}
+.ledger-head,.expense-line{display:grid;grid-template-columns:minmax(0,1fr) 108px minmax(75px,11%) minmax(90px,13%) 34px;gap:12px;align-items:center}
+.ledger-head{margin-top:20px;padding:12px 0;border-block:1px solid var(--line);font-size:12px;font-weight:600}
+.ledger-head span:nth-child(n+3),.expense-line strong,.paid-vat{text-align:right}
+.ledger-empty{padding:34px 0 28px;color:var(--muted);font-size:13px;text-align:center;line-height:1.55}
+.ledger-empty b{display:block;color:var(--brown);font-weight:650;font-size:15px;margin-bottom:5px}
+.ledger-rows{padding:0;margin:0;list-style:none}
+.expense-line{font-size:13px;line-height:1.45;padding:17px 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.expense-line+.expense-line{border-top:1px solid var(--line)}
+.expense-info{min-width:0}
+.expense-title,.file-summary,.file-links button,.attach,.renewal,#page-tools{display:flex;align-items:center}
+.expense-title{gap:9px;font-size:14px;letter-spacing:-.01em}
+.expense-title b,.expense-line strong{font-weight:650}
+.expense-title svg,.edit-row{color:var(--copper)}
+.edit-row:hover{background:#faede1}
+.expense-info small,.file-meta small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.expense-info small{margin-left:25px}
+.paid-vat,.expense-line time{font-size:12px;color:#6b5b4e}
+.paid-vat span{display:none}
+.expense-line strong{font-size:14px}
+.file-links{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0 25px;min-width:0}
+.file-links button,.attach{gap:7px;line-height:1.45;font-size:12px;font-weight:650;color:#874927;background:#fbf5ee;padding:7px 11px;border-radius:8px;max-width:100%;min-width:0}
+.file-links button{font-size:11.5px;padding:6px 9px}
+.file-links button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-links button:hover,.attach:hover{background:#f5e5d9}
+.file-warning{color:#993923;font-size:12px;line-height:1.4;margin-top:8px}
+.file-warning:empty{display:none}
+.danger-text:hover{color:#a73527!important;background:#fcedea!important}
+.file-edit .fields{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.file-edit .file-summary small{flex:none}
+.file-edit .file-summary .icon{height:27px;width:27px}
+
+@media(max-width:690px){
+ .ledger-head{display:none}
+ .finance-panel .capline{padding-bottom:13px;border-bottom:1px solid var(--line)}
+ .expense-line{grid-template-columns:minmax(0,1fr) auto 34px;gap:5px 8px;align-items:start}
+ .expense-info{grid-row:1/3;grid-column:1}
+ .expense-line time{grid-row:3;grid-column:1/3;margin-left:25px;font-size:11px}
+ .expense-line strong{grid-row:1;grid-column:2;font-size:13px}
+ .expense-line .paid-vat{grid-row:2;grid-column:2;font-size:11px}
+ .paid-vat span{display:inline}
+ .expense-line .edit-row{grid-row:1/3;grid-column:3;align-self:start;margin-top:-5px}
+ .expense-title{font-size:13px}
+ .expense-info small{font-size:11px}
+ .ledger-empty{padding-inline:6px}
+ .ledger-empty p{max-width:300px;margin:0 auto}
+}
+.attach small{font-size:11px;font-weight:500;color:var(--muted)}
+.doc-editor{width:min(510px,calc(100% - 32px))}
+.file-summary{font-size:13px;color:var(--copper);gap:10px;overflow-wrap:anywhere}
+.file-summary small{margin-left:auto;white-space:nowrap;color:var(--muted)}
+.file-edit{display:grid;gap:14px;min-width:0}
+.file-edit+.file-edit,.expense-pick .file-edit{border-top:1px solid var(--line);padding-top:16px}
+.file-edit label,.doc-editor form,.expense-form form{min-width:0;grid-template-columns:minmax(0,1fr)}
+.file-edit select{appearance:none;white-space:nowrap;text-overflow:ellipsis;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23884f31' stroke-width='1.5'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");background-size:16px;background-position:calc(100% - 11px) center;background-repeat:no-repeat}
+.expense-pick .file-edit{margin:12px 0}
+.question{margin-bottom:24px;line-height:1.65;overflow-wrap:anywhere}
+.danger{background:#963621}.danger:hover{background:#762718}
+.file-view{width:min(790px,calc(100% - 28px));max-height:94dvh}
+.file-view h2{overflow-wrap:anywhere}
+.file-view .capline{margin-bottom:12px}
+.file-meta{font-size:13px;overflow-wrap:anywhere;color:var(--copper)}
+#doc-preview{width:100%;max-height:54dvh;min-height:min(300px,44dvh);border-radius:10px;background:#f4efe9;padding:12px;overflow:auto;margin:16px 0;overscroll-behavior:contain}
+#doc-preview img{max-width:100%;display:block;max-height:50dvh;object-fit:contain;margin:0 auto}
+#doc-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:4px;line-height:1.6}
+#doc-preview canvas{width:100%;display:block;background:white}
+#page-tools{justify-content:center;gap:14px;margin:-8px 0 10px;font-size:13px;font-variant-numeric:tabular-nums}
+#page-tools [disabled]{opacity:.35;cursor:default}
+.file-view .danger-text{margin-right:auto}
+/* Purchase / subscription switch and billing date */
+.expense-form{width:min(506px,calc(100% - 30px));padding:25px 28px}
+.expense-form .capline{margin-bottom:18px}
+.expense-form h2{font-size:37px}
+.expense-form form{gap:15px}
+.expense-form label{gap:6px}
+.expense-form input:not([type=checkbox]){padding-block:10px;background-color:#fffdf9}
+.expense-form input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;min-height:44px}
+.expense-form input[type=date]::-webkit-date-and-time-value{text-align:left}
+.expense-form input[type=date]::-webkit-calendar-picker-indicator{opacity:.68;cursor:pointer}
+.expense-form input[type=number]{appearance:textfield;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+.expense-form input::-webkit-inner-spin-button,.expense-form input::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none}
+.expense-form input:focus-visible,.doc-editor :is(input,select):focus-visible{outline:none;border-color:#bd815c;box-shadow:0 0 0 3px #b6683217}
+.switch{display:flex;min-width:0;padding:4px;border-radius:13px;background:#f3eee7;border:1px solid #ede5dc;gap:3px}
+.switch label{display:block;flex:1;position:relative;cursor:pointer;min-width:0}
+.switch label input[type=radio]{position:absolute;width:1px;height:1px;left:50%;top:50%;opacity:0;margin:0;padding:0;pointer-events:none}
+.switch label span{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 0;white-space:nowrap;line-height:1.4;border-radius:9px;transition:background .19s,color .19s,box-shadow .22s;color:#725e50;font-weight:600;font-size:13.5px}
+.switch label:hover span{background:#ffffff87}
+.switch input:checked+span{background:var(--brown);color:#fff2e4;box-shadow:0 2px 6px #44170225}
+.switch input:checked+span svg{color:#ffbf91}
+.switch input:focus-visible+span{outline:2px solid #b46c45;outline-offset:2px}
+#recurrence{padding:0;margin:0;min-width:0;border:none}
+#recurrence legend{font-weight:650;font-size:12px;color:var(--muted);margin-bottom:7px;padding:0}
+#recurrence .switch{padding:0;background:none;border:0;gap:5px}
+#recurrence .switch span{border:1px solid var(--line);font-size:12px;font-weight:600;padding:9px 1px}
+#recurrence .switch input:checked+span{border-color:#d6a181;color:#844221;background:#fae9da;box-shadow:none}
+#recurrence .switch label:hover span{border-color:#d6a181}
+#custom-cycle{display:grid;grid-template-columns:65px minmax(0,1fr);align-items:end;gap:10px;margin-top:12px}
+#custom-cycle input{padding:8px 10px}
+.renewal{gap:7px;color:#855032;font-size:12px;margin-top:12px}
+@media(max-width:600px){
+ .finance-panel{padding:17px var(--inner)}
+ .doc-hint{align-items:flex-start;font-size:11.5px}.doc-hint svg{margin-top:2px}
+ .expense-line strong{font-size:13px}
+ .file-view .form-buttons button{padding:11px 10px;font-size:11px}
+ .file-view .form-buttons{gap:6px}
+ .expense-form{padding:19px 17px}
+ .expense-form h2{font-size:33px}
+ .expense-form form{gap:13px}
+ .expense-form .capline{margin-bottom:15px}
+ .switch label span{font-size:12.5px;gap:5px}
+ #recurrence .switch{gap:4px}
+ #recurrence .switch span{font-size:11px;padding:10px 0}
+ #recurrence .switch-frequency{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+ #recurrence .switch-frequency label{grid-column:span 2}
+ #recurrence .switch-frequency label:nth-child(n+4){grid-column:span 3}
+ .file-edit .fields{grid-template-columns:1fr}
+}
+@media(max-width:375px){
+ .file-view .form-buttons svg,.switch-type svg{display:none}
+ #custom-cycle{grid-template-columns:54px minmax(0,1fr);gap:6px}
+ #recurrence .switch-unit span{font-size:10px}
+}
+
+
+/* Payment details and renewal terms */
+.expense-form{width:min(528px,calc(100% - 28px));max-height:94dvh;padding-bottom:0;scroll-padding-bottom:85px}
+.expense-form form{gap:14px}
+.expense-form .form-buttons{padding:14px 0 19px;position:sticky;bottom:0;z-index:2;background:var(--white);border-top:1px solid var(--line);box-shadow:0 -6px 12px var(--white)}
+.expense-form [hidden]{display:none!important}
+.expense-form .money{font-variant-numeric:tabular-nums}
+.rate-bar{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted);font-weight:650}
+.switch-vatRate{background:transparent;border:none;gap:5px;padding:0;flex:1}
+.switch-vatRate label span{border:1px solid var(--line);font-size:12px;padding:7px 0}
+.switch-vatRate label:hover span{border-color:#d6a181}
+.switch-vatRate input:checked+span{border-color:#d6a181;color:#844221;background:#fae9da;box-shadow:none}
+.expense-form label.setting{display:flex;align-items:center;gap:9px;position:relative;cursor:pointer;width:max-content;max-width:100%;padding:3px 0;color:#6b5040;line-height:1.55}
+.setting input[type=checkbox]{opacity:0;position:absolute;inset:auto auto auto 0;margin:0;width:30px}
+.setting i{display:flex;flex:none;align-items:center;box-sizing:border-box;width:30px;height:18px;border-radius:20px;background:#d9d0c7;padding:3px;transition:background .22s}
+.setting i:before{content:"";height:12px;width:12px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #4424122b;transition:transform .22s}
+.setting input:checked+i{background:var(--copper)}
+.setting input:checked+i:before{transform:translateX(12px)}
+.setting input:focus-visible+i{outline:2px solid #c57d55;outline-offset:3px}
+#foreign-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:16px;margin-top:8px}
+#foreign-fields small,.term-summary,.effective-hint{color:#776557;font-size:12px;line-height:1.55}
+#foreign-fields small{padding-top:16px}
+#recurrence .setting{margin-top:11px}
+#first-term,.price-row{background:#fcf7f0;border:1px solid #ede2d7;border-radius:13px;padding:13px;display:grid;gap:10px;margin-top:10px}
+#first-term .switch span{background:var(--white)}
+.price-row{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 32px;align-items:end}
+.price-row button{margin-bottom:5px}
+.price-row small{grid-column:1/-1}
+.price-row small:empty{display:none}
+#recurrence [data-bill=add]{margin-top:7px}
+.renewal{background:#f8f0e6;border-radius:9px;padding:10px 12px;margin-top:8px;font-weight:650}
+.expense-amount{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.expense-amount small,.expense-info .later-price{display:block;color:var(--copper);font-size:11.5px}
+.expense-line .edit-row{width:100%;gap:5px;display:inline-flex;align-items:center;justify-content:center;color:#8c4726;font-size:12px;font-weight:650}
+.expense-line .edit-row svg{width:15px}
+@media(min-width:691px){
+ .ledger-head,.expense-line{grid-template-columns:minmax(0,1fr) 100px minmax(68px,11%) minmax(95px,13%) 60px}
+}
+@media(max-width:690px){
+ .expense-line .edit-row{grid-row:1/3;grid-column:3;margin-top:-5px}
+ .expense-line .edit-row span{display:none}
+ .expense-amount{grid-row:1;grid-column:2}
+ .expense-amount small{font-size:11px}
+ .expense-form form{gap:12px}
+ .expense-form .form-buttons{padding:12px 0 14px}
+ .switch-vatRate label span{font-size:11.5px}
+ .rate-bar{gap:10px}
+ .price-row{padding:10px;gap:8px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 24px}
+ .price-row button{width:24px}
+ .price-row input:not([type=checkbox]){font-size:13px;padding:10px 5px}
+ #first-term{padding:10px}
+ #foreign-fields small{padding-top:0;font-size:11px}
+}
+@media(max-width:400px){
+ .price-row{grid-template-columns:minmax(0,1fr) 32px}
+ .price-row label:nth-child(2){grid-row:2;grid-column:1}
+ .price-row button{grid-row:1;grid-column:2}
+}
+
+/* Invoice currency */
+#foreign-fields{gap:9px 12px;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr))}
+#foreign-fields #fx-hint{grid-column:1/-1;padding:0}
+.fx-pick{display:grid;gap:6px;min-width:0;font-size:12px;color:var(--muted);font-weight:650}
+.fx-quick{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:4px;padding:3px;background:#f3eee7;border:1px solid #ede5dc;border-radius:10px;height:44px}
+.fx-quick button{display:flex;align-items:center;justify-content:center;gap:4px;border-radius:7px;line-height:1.2;color:#684e3b}
+.fx-quick button:hover{background:#fffcf8}
+.fx-quick [aria-pressed=true]{background:var(--white);box-shadow:0 1px 5px #42230f20;color:#974923}
+#more-fx svg{transform:rotate(90deg)}
+#more-fx[aria-expanded=true] svg{transform:rotate(-90deg)}
+#fx-menu{grid-column:1/-1;background:#fcf7f0;border:1px solid #ede2d7;border-radius:12px;padding:9px;min-width:0}
+#fx-menu .inline-search{background:var(--white);gap:10px}
+#fx-menu .inline-search:focus-within{border-color:#bd815c}
+#fx-query{background:transparent;outline:0;box-shadow:none;padding-block:8px}
+#fx-results{margin-top:5px;max-height:min(176px,26dvh);overflow-y:auto;overscroll-behavior:contain}
+#fx-results button{width:100%;display:flex;align-items:center;gap:13px;font-size:13px;padding:10px 11px;border-radius:7px;outline-offset:-2px}
+#fx-results button:hover,#fx-results button:focus-visible{background:#f9e9dc}
+#fx-results b{min-width:36px;font-size:12px;letter-spacing:.035em;color:#8f4b27}
+#fx-results svg{margin-left:auto;color:var(--copper)}
+#fx-results p{font-size:13px;color:var(--muted);padding:11px}
+.expense-amount small{max-width:100%;text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:480px){
+ #foreign-fields{grid-template-columns:minmax(0,1fr)}
+ #fx-menu{grid-row:2}
+ .fx-quick{height:42px}
+ .expense-amount{max-width:32vw}
+}
+

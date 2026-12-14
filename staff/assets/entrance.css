@@ -79,3 +79,39 @@ footer{color:#e4ccbb;padding:clamp(13px,1.9svh,26px) 0 max(clamp(16px,2.4svh,36p
  @keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#loginForm{width:min(360px,100%);display:flex;flex-direction:column;gap:8px}
+#loginForm label,.label-line button{font-size:.84rem;font-weight:600;line-height:1.55}
+#loginForm input,#loginForm button{font-family:inherit;color:inherit}
+#loginForm input{appearance:none;display:block;width:100%;border:1px solid #ffdfbf45;border-radius:11px;background:#281712ba;color:var(--cream);font-size:1rem;font-weight:500;min-height:51px;line-height:1.45;padding:12px 15px;transition:border-color .15s,background-color .15s}
+#loginForm input::placeholder{color:#d7bba78f}
+#loginForm input:focus{border-color:var(--peach);outline:3px solid #ffb88a22;background:#25120c}
+#loginForm input:-webkit-autofill{-webkit-text-fill-color:var(--cream);box-shadow:0 0 0 55px #251712 inset}
+#loginForm button{display:flex;align-items:center;background:none;border:0;padding:0;cursor:pointer}
+#loginForm button:focus-visible{outline:2px solid #ffc89c;outline-offset:3px}
+#loginForm button:disabled{opacity:.6;cursor:wait}
+#loginForm .enter{border-radius:11px;width:100%;margin:12px 0 0;min-height:52px;font-weight:650;justify-content:space-between;padding:15px 19px;background:var(--cream);color:#28130b}
+#loginForm .enter:hover{background:#ffcfac}
+.label-line{margin-top:11px;display:flex;align-items:center;justify-content:space-between}
+#loginForm #forgot{color:#f5bf9d;font-size:.81rem;font-weight:500}
+#loginForm #forgot:hover{text-decoration:underline;text-underline-offset:3px}
+.pass-line{position:relative}
+#loginForm #pass{padding-right:52px}
+#loginForm #reveal{position:absolute;inset:0 0 0 auto;justify-content:center;width:50px;color:#edcbb2;min-height:44px;font-size:1rem}
+#reveal[aria-label="Show password"] #slash{display:none}
+#message{font-size:.84rem;color:var(--peach);line-height:1.5;margin:5px 0 0}
+#message:empty{display:none}
+main{padding:clamp(34px,6svh,78px) 0}
+.entry{width:min(100%,388px)}
+h1{font-size:clamp(4.5rem,min(8.7vw,12svh),10rem);margin-block:clamp(17px,2.7svh,37px) clamp(27px,4.2svh,54px)}
+@media(max-width:760px){
+ .artwork{height:min(64svh,485px)}
+ .artwork:after{background:linear-gradient(180deg,#100705c4,transparent 23%,#10070535 43%,#100705 93%),linear-gradient(90deg,#10070594,transparent 75%)}
+ main{padding-block:clamp(91px,18svh,214px) clamp(33px,5.5svh,66px)}
+ .entry,#loginForm{width:min(100%,420px)}
+ h1{font-size:clamp(4rem,16vw,5.85rem);line-height:.98;margin:13px 0 26px}
+ h1 em{display:inline}
+}
+@media(min-width:761px) and (max-height:730px){h1{font-size:clamp(3.9rem,8vw,5rem);margin:14px 0 22px}h1 em{display:inline}main{padding-block:33px}}
+@media(max-width:760px) and (max-height:700px){main{padding-block:72px 28px}.artwork{height:350px}.label-line{margin-top:6px}h1{font-size:clamp(3.25rem,15.75vw,4.7rem);margin:12px 0 20px}}
+@media(max-height:540px) and (orientation:landscape){main{padding-block:20px}.artwork{height:100%}#loginForm{width:min(355px,100%)}h1{font-size:3.75rem}}
