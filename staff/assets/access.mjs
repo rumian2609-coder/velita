@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js'
 import { getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js'
-import { openStorage } from './studio-store.mjs?v=1'
+import { openStorage } from './studio-store.mjs?v=2'
 
 const firebaseConfig = {
         apiKey: "AIzaSyA90LSnCB1a7THq7Ze_BVQElGwvD6R-dhY",
@@ -68,7 +68,7 @@ async function open(user){
  password.value=''
  try{
   const [studio,store,layout,finance]=await Promise.all([
-   import('./studio.mjs?v=1'),openStorage(app,user.uid),
+   import('./studio.mjs?v=2'),openStorage(app,user.uid),
    sheet('studio.css'),sheet('finance.css')
   ])
   if(auth.currentUser?.uid!==user.uid){location.reload();return}

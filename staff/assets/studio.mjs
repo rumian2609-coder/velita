@@ -638,8 +638,8 @@ const paths={
 }
 const icon = (k,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
 const pages={overview:'Overview',projects:'Projects',tracker:'Launch tracker',notes:'Notes',business:'Business',finance:'Finance',links:'Links',activity:'Activity'}
-const firstName=(user.displayName||user.email?.split("@")[0]||"").split(/[._+ @-]/)[0]
-const initials=esc((user.displayName||user.email||"V").split(/\s+|@/)[0].slice(0,2).toUpperCase())
+const firstName=(user.displayName||"Velita").trim().split(/\s+/)[0]
+const initials=esc((user.displayName||"V").trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase())
 const phases=["Business","Product","Content","Monetization","Legal & security","Testing","Store release","Launch"]
 const statuses=['To do','Verify','Done'], priorities=['Critical','Recommended','If applicable','After launch']
 const statusLabel=s=>s==='Verify'?'To verify':s

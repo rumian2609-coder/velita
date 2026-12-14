@@ -1,5 +1,5 @@
 
-const cloudEnabled=false
+const cloudEnabled=true
 const fileSize=384*1024
 const files=data=>new Map((data?.expenses||[]).flatMap(e=>e.attachments.map(d=>[d.id,d.file.size])))
 const empty=()=>({rev:0,data:null})
