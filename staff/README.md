@@ -1,8 +1,12 @@
-# Velita staff workspace
+# Velita staff access
 
-Static, buildless staff UI for the existing GitHub Pages website. No public page, CNAME, Firebase configuration, sign-in, password reset or sign-out logic is changed. The existing Firebase modules in the login and dashboard HTML are preserved verbatim.
+The main entrance at `/staff/` opens the private Velita Workspace. The hosted workspace handles ChatGPT sign-in, authorization and storage. Keep credentials, business data, uploads and user-specific content off the public site.
 
-## Working features
+Old `/staff/dashboard/` bookmarks open the synced workspace. A short list of recognized page names supports direct links. Other URLs and query strings are never forwarded.
+
+## Previous records
+
+The previous Firebase login is available at `/staff/archive/sign-in.html`. The archive at `/staff/archive/` is the earlier dashboard, still using its original per-account browser storage and backup features. Use the same browser profile and website origin to recover earlier data. Signing in to the new workspace does not migrate browser data or change the Firebase session. The notes below describe this legacy dashboard.
 
 - Account-gated overview using a real Firebase-provided UID; production starts empty.
 - Projects: create/edit, stages, search/filter, archive/restore and permanent delete. Deleting a project retains its tasks/notes and removes their project link.
@@ -24,24 +28,12 @@ No database rules, IAM, Firebase settings or permissions were deployed. Cross-de
 
 Backups contain projects/tasks/notes and timestamps, not Firebase credentials/configuration/session tokens. Treat them as private files.
 
-## Files
+## Archive files
 
-- `index.html` + `assets/login.css`: staff sign-in appearance; existing auth script unchanged.
-- `dashboard/index.html`: accessible static shell; existing guard/sign-out script unchanged.
+- `archive/sign-in.html` + `assets/login.css`: staff sign-in appearance; existing auth script unchanged.
+- `archive/index.html`: accessible static shell; the Firebase guard now opens the archive login.
 - `assets/workspace-boot.mjs`: initializes UI only after Firebase provides a real user UID. No demo/fallback identity.
 - `assets/workspace.mjs`: reusable UI, CRUD/forms/search/backup controls.
 - `assets/workspace-core.mjs`: strict schema, immutable record operations and import/export.
 - `assets/workspace-store.mjs`: browser-local account-scoped persistence. Storage errors propagate.
 - `assets/workspace.css`: staff-only design; reuses local public fonts and copies of approved ribbon artwork.
-
-## Local review
-
-Serve the repository with a static server and open `/staff/` to inspect the real login. Unauthenticated `/staff/dashboard/` continues to redirect to sign-in.
-
-The task workspace also contains `work/staff-workspace-preview/`, **outside this repository**, for reviewing all workspace interactions without signing into Firebase. It has a permanent preview label, its own storage namespace, and a localhost-only guard. It is not a production route and must not be copied into the published repository. Sample records appear only there; never in production.
-
-## Tests
-
-Run `node --test staff/tests/*.test.mjs` from this repository. Tests use the built-in Node test runner and need no installed dependencies. Also review the workspace in a browser, including create/edit/archive/delete/reload, backup round-trips, keyboard interaction and mobile widths.
-
-Publication is tracked in the repository's Git history and GitHub Pages deployment history.
