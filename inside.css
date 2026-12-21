@@ -44,7 +44,8 @@
 .open .guides{opacity:1}
 .open .silk{box-shadow:0 1px 1px #ffd9ae,0 3px 1px #4e291c,0 10px 24px #210c043f}
 .open .crystal{--z:calc(var(--side)*.465);background:linear-gradient(130deg,#ffead6bf,#c77b5147 50%,#fff6dc7d);box-shadow:inset 0 0 4px #fff8f4,0 1px 1px #926143,0 4px 1px #ffeada,0 5px 1px #97654b,0 12px 18px #3f180b26;backdrop-filter:blur(8px)}
-.open .letter,.studio[data-finish=pearl] .letter{background:linear-gradient(110deg,#63270c 25%,#b77247 40%,#793113 54%,#b3673c 66%,#58220e);background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0px 1px .5px #ffedde) drop-shadow(0 2px 1px #300b0030)}
+/* The finish controls the V, independently of the layer animation. */
+.studio[data-finish=pearl] .letter{background:linear-gradient(110deg,#63270c 25%,#b77247 40%,#793113 54%,#b3673c 66%,#58220e);background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0px 1px .5px #ffedde) drop-shadow(0 2px 1px #300b0030)}
 .studio[data-finish=pearl] .silk{background:#ffefd6}
 .studio[data-finish=pearl] .silk img{filter:grayscale(.4) contrast(.9) brightness(1.4);opacity:.23;mix-blend-mode:luminosity}
 .studio[data-finish=ink] .silk img{filter:grayscale(1) contrast(.86) brightness(.53)}
