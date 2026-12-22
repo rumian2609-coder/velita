@@ -59,15 +59,14 @@ p{font-size:var(--reading);line-height:1.55;letter-spacing:-.022em;font-weight:4
 /* The opening shot stays in place as the second scene covers it. */
 .opening{height:calc(max(100svh, 42rem, 51vw) + 32svh);position:relative;margin-bottom:-32svh}
 .hero{height:max(100svh,42rem,51vw);position:sticky;top:0;overflow:hidden;isolation:isolate;background:#110704}
-.stage,.camera,.ribbon,.glint,.wash,.motes{position:absolute;inset:0;pointer-events:none}
+.stage,.camera,.ribbon,.glint,.wash{position:absolute;inset:0;pointer-events:none}
 .stage{z-index:-1;overflow:hidden;background:#100604;animation:lightup 1.65s var(--ease) both}
 .camera{inset:-1.55%;transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--zoom,1));transform-origin:72% 54%;will-change:transform}
 .ribbon{inset:0 -4% 0 4%;transform-origin:70% 53%;animation:develop 2.45s var(--ease) both}
 .ribbon img{object-position:24% 51%;filter:saturate(.83) sepia(.06)}
 .glint{background:radial-gradient(ellipse 32% 58% at var(--light,76%) var(--height,39%),#ffbc8040,transparent 90%);mix-blend-mode:color-dodge;opacity:.64}
 .wash{background:linear-gradient(to bottom,#0f0503a8 0%,#0f050358 10%,transparent 24%,transparent 75%,#110603be 100%),linear-gradient(to right,#110705 0%,#120705d9 10%,#1609055e 32%,#10070400 58%)}
-.motes i{width:2px;height:2px;border-radius:50%;position:absolute;background:#ffc99a;box-shadow:0 0 6px 1px #ffae6061;opacity:0;animation:drift 18s linear infinite}
-@keyframes drift{0%{transform:translate(0,0);opacity:0}40%{opacity:.55}80%{opacity:.16}100%{transform:translate(56px,-18vh);opacity:0}}
+
 @keyframes lightup{from{opacity:.55}to{opacity:1}}
 @keyframes develop{from{transform:scale(1.115)}to{transform:scale(1)}}
 .intro{position:absolute;top:50.5%;left:var(--edge);transform:translateY(calc(-50% - var(--shift,0px)));opacity:var(--visibility,1)}
@@ -96,7 +95,7 @@ h1 em{color:#ffdcbe}
 .studio{color:var(--sepia);background:#f8e7d5}
 .paper,.closeup{position:absolute;inset:-6% 0;z-index:-1;transform:translateY(var(--pan,0%))}
 .paper img{object-position:40% 50%}
-.studio-copy,.work-copy,.contact-copy{position:relative}
+.studio-copy,.contact-copy{position:relative}
 .eyebrow{display:flex;align-items:center;gap:.95rem;font-size:clamp(.8rem,.93vw,1.2rem);letter-spacing:.135em;text-transform:uppercase;font-weight:600;margin-bottom:clamp(2rem,3vw,4.5rem)}
 .flower{display:block;width:2.4em;height:2.4em;position:relative;transform:rotate(var(--turn,0deg))}
 .flower i{position:absolute;left:35%;width:30%;height:100%;border:1px solid currentColor;border-radius:50%}
@@ -109,23 +108,18 @@ h1 em{color:#ffdcbe}
 .under::after,.address a::after{transform:scaleX(0);transform-origin:right}
 .under:hover::after,.address a:hover::after{transform:scaleX(1);transform-origin:left}
 #read:hover svg{transform:rotate(90deg)}
-.work .under:hover svg{transform:scale(1.2)}
+.d0 .under:hover svg{transform:scale(1.2)}
 .reveal.ready>*{transition:opacity 1s var(--ease),transform 1.25s var(--ease);transition-delay:var(--delay,0s)}
 .reveal.ready>:nth-child(2){--delay:.075s}
 .reveal.ready>:nth-child(3){--delay:.145s}
 .reveal.ready>:nth-child(4){--delay:.21s}
 .reveal.ready:not(.seen)>*{opacity:0;transform:translate3d(0,3.5rem,0)}
 
-/* Nova */
-.work{justify-content:space-between;min-height:100svh;padding-block:clamp(6rem,8vw,14rem);background:radial-gradient(ellipse at 29% 44%,#34160d 0%,#190c08 34%,#100806 71%)}
-.work-copy{width:41.5%;margin-right:1%}
-.work h2{white-space:nowrap;font-size:8.25vw;margin-left:-.02em}
-.work em,.contact em{color:#fbd0ae}
-.work p{color:#e0cfc3;max-width:22em}
-.spark{width:.58em;height:.58em;border-radius:50%;background:#ffb882;box-shadow:0 0 16px 3px #ff935980}
+/* Vela */
+
 .sculpture{order:-1;position:relative;width:54%;margin-left:-2%;user-select:none}
-#nova{display:block;width:100%;aspect-ratio:1;cursor:grab;touch-action:pan-y;mix-blend-mode:screen;outline-offset:-20px}
-#nova:active{cursor:grabbing}
+#vela{display:block;width:100%;aspect-ratio:1;cursor:grab;touch-action:pan-y;mix-blend-mode:screen;outline-offset:-20px}
+#vela:active{cursor:grabbing}
 figcaption{display:flex;align-items:center;justify-content:center;gap:.65rem;color:#f2d5be;font-size:.875rem;letter-spacing:.02em}
 figcaption button{display:grid;place-items:center;width:44px;height:44px;position:relative}
 figcaption button::before{content:'';width:34px;height:34px;border-radius:50%;border:1px solid #ffdfc34d;position:absolute;transition:transform .45s var(--ease),border-color .4s}
@@ -134,6 +128,7 @@ figcaption button:hover::before{border-color:currentColor;transform:scale(1.12)}
 #spin.paused .play{display:block}
 
 /* Contact */
+.contact em{color:#fbd0ae}
 .contact{min-height:88svh;padding-bottom:calc(var(--header) + 6.5rem);background:#31190e}
 .closeup img{object-position:47% center;filter:brightness(.7) saturate(1.15)}
 .contact h2{font-size:clamp(6rem,13vw,20rem);margin-left:-.025em}
@@ -167,12 +162,12 @@ html:has(dialog[open]),html:has(.expanded){overflow:hidden}
   .paper img{object-position:45% center}
   .paper::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#f9e8d8dd,transparent 82%)}
   h1{font-size:12vw}
-  .panel,.work,.contact{min-height:75svh}
+  .panel,.contact{min-height:75svh}
   .studio p{max-width:22em}
 }
 @media(max-width:950px){
   .intro p{font-size:1.04rem}
-  .work-copy{width:44%;margin:0}
+
   .sculpture{width:56%}
   .panel p{font-size:1rem}
   .sound{gap:.65em}
@@ -224,10 +219,9 @@ html:has(dialog[open]),html:has(.expanded){overflow:hidden}
   .flower{width:2.1em;height:2.1em}
   h2{font-size:clamp(4rem,16.9vw,6.5rem)}
   .panel p{margin:1.65rem 0 1.3rem;max-width:26em}
-  .work{flex-direction:column;align-items:stretch;background:radial-gradient(ellipse at 46% 65%,#34160d,#170b07 44%,#100806 78%);padding-bottom:4rem}
+
   .sculpture{order:1;width:min(108%,32rem);margin:2rem auto 0;align-self:center;flex-shrink:0}
-  .work-copy{width:100%}
-  .work h2{font-size:clamp(3.85rem,17.45vw,6.8rem)}
+
   .contact{min-height:max(85svh,36rem);padding-top:7rem;align-items:flex-start;padding-bottom:18rem}
   .contact h2{font-size:clamp(5rem,21.9vw,9rem)}
   .address{gap:1.4rem;margin-top:1.65rem}
@@ -261,6 +255,6 @@ html:has(dialog[open]),html:has(.expanded){overflow:hidden}
 @media(prefers-reduced-motion:reduce){
   :root{scroll-behavior:auto}
   *,*::before,*::after{transition:none!important;animation:none!important}
-  .motes{display:none}
+
   .reveal.ready:not(.seen)>*{opacity:1;transform:none}
 }

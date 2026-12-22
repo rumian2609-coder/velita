@@ -1,5 +1,5 @@
 /* A family of filaments swept around a lobed ring. Angles in radians. */
-function drawNova(ctx, size, phase, pitch, yaw, roll, strands=112) {
+function drawVela(ctx, size, phase, pitch, yaw, roll, strands=112) {
   const {sin,cos,PI}=Math, TAU=2*PI;
   const count=232, ca=cos(pitch),sa=sin(pitch),cb=cos(yaw),sb=sin(yaw),cc=cos(roll),sc=sin(roll);
   ctx.setTransform(1,0,0,1,0,0);

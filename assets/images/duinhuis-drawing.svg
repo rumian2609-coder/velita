@@ -1,0 +1,37 @@
+<svg viewBox="0 0 800 394" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <pattern id="vellum" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 16V0H16" fill="none" stroke="#537689" stroke-width=".65" opacity=".4"/></pattern>
+ <pattern id="elevation" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M1 0V6" fill="none" stroke="#537689" stroke-width=".8" opacity=".6"/></pattern>
+</defs>
+<rect width="800" height="394" fill="#eeeee6"/><rect width="800" height="394" fill="url(#vellum)"/>
+<g fill="none" stroke="#607c88" opacity=".72" stroke-width="1"><path d="M0 93H800M0 192H800M0 310H800M137 36V378M305 0V378M480 36V378M690 54V378M0 237H800" stroke-dasharray="7 5"/>
+<path d="M30 307l71-9 13 6 63 1M660 291l120-8M115 48H707M119 344H714M68 80V332M55 93H85M55 192H85M55 310H85M154 79L533 270M75 207 353 65M446 211l300-50M42 318h708"/></g>
+<path fill="url(#elevation)" d="M137 191L306 105L480 191V300H137Z"/>
+<g fill="none" stroke="#254655" stroke-width="1.65" stroke-linejoin="round"><path d="M338 72H384V178H338z"/>
+<path d="M384 72L406 87V172H384Z"/>
+<path d="M151 185H616V310H151z"/>
+<path d="M199 181H558V286H199z"/>
+<path d="M238 204h41v70h-41zM389 185h46v100h-46zM448 215h49v56h-49z"/>
+<path d="M426 184H435V294H426zM344 185h6v105h-6zM257 190h5v95h-5zM500 193h5v95h-5z"/>
+<path d="M139 200L315 110L480 198L674 176V293L494 311H139z"/>
+<path d="M137 191L306 105L480 191V300H137Z"/>
+<path d="M195 190L306 134L421 190Z"/>
+<path d="M303 129H310V191H303z"/>
+<path d="M187 211H432V292H187z"/>
+<path d="M191 214H428V290H191z"/>
+<path d="M200 231H230V285H200zM339 228H411V282H339z"/>
+<path d="M368 270v-9q0-6 5-6h22q7 0 7 14v14h-41v-13zM197 276h70v10h-70z"/>
+<path d="M242 210V294M300 210V294M360 210V294"/>
+<path d="M480 197L675 168V294L480 302Z"/>
+<path d="M499 211L656 190V282L499 292z"/>
+<path d="M597 197L643 191V283L597 287z"/>
+<path d="M519 201v94m38-96v94m32-99v97"/>
+<path d="M304 93L512 96L709 170L480 204Z"/>
+<path d="M97 196L304 91L497 196V207L304 104L97 209Z"/>
+<path d="M497 196L709 165V177L497 207Z"/>
+<path d="M91 293H487L690 278L718 288L487 308H85Z"/>
+<path d="M85 308H487L718 288V297L487 321H85Z"/>
+</g>
+<g fill="#2b4f60" stroke="none" font-family="monospace" letter-spacing="1.2" font-size="12"><text x="195" y="41">4 200</text><text x="368" y="41">4 450</text><text x="555" y="41">5 200</text><text x="371" y="361">13 850</text><text x="152" y="373">A—01</text><text x="553" y="365">1 : 100</text></g>
+<g stroke="#224656" stroke-width="2.4"><path d="M131 54l12-12M299 54l12-12M474 54l12-12M684 54l12-12M131 350l12-12M684 350l12-12M62 99l12-12M62 198l12-12M62 316l12-12"/></g>
+</svg>

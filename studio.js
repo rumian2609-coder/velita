@@ -7,7 +7,7 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const clamp = (n,low=0,high=1) => Math.min(high,Math.max(low,n));
   const mast=$('#mast'), menu=$('#menu'), toggle=$('#toggle'), hero=$('.hero'), studio=$('#studio'), work=$('#work'), contact=$('#contact');
-  const sections=[studio,work,contact];
+  const sections=[work,studio,contact];
   const links=$$('.desktop a');
   const clock=$('time');
   const localTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam', hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -22,12 +22,6 @@
       flower.append(petal);
     }
   }
-  for(let i=0;i<27;i++){
-    const dot=document.createElement('i');
-    dot.style.cssText='left:'+(27+Math.random()*73)+'%;top:'+(15+Math.random()*103)+'%;animation-delay:'+(-Math.random()*20)+'s;animation-duration:'+(10+Math.random()*14)+'s;scale:'+(.45+Math.random()*.59);
-    $('.motes').append(dot);
-  }
-
   function showMenu(open) {
     mast.classList.toggle('expanded',open);
     mast.classList.remove('down');
@@ -69,7 +63,7 @@
     },{rootMargin:'0px 0px -7% 0px'});
     $$('.reveal').forEach(block=>{block.classList.add('ready');observer.observe(block)});
   }
-  let reference=0,scrollPending=false,heroActive=true,novaActive=false;
+  let reference=0,scrollPending=false,heroActive=true,velaActive=false;
   const paper=$('.paper'),closeup=$('.closeup');
   function layout(){
     scrollPending=false;
@@ -84,26 +78,26 @@
       reference=pos;
     }
     if(pos<10)mast.classList.remove('down');
-    mast.classList.toggle('onLight',rects[0].top<=mark&&rects[0].bottom>mark);
+    mast.classList.toggle('onLight',rects[0].top<=mark&&rects[1].bottom>mark);
     mast.classList.toggle('away',pos>60);
     links.forEach((link,i)=>{
       if(i===active)link.setAttribute('aria-current','location');
       else link.removeAttribute('aria-current');
     });
     heroActive=rects[0].top>0;
-    novaActive=rects[1].top<h+40&&rects[1].bottom>-40;
+    velaActive=!!$('.d0[open]');
     const progress=clamp(pos/hero.offsetHeight);
     hero.style.setProperty('--shift',(reduced.matches?0:progress*h*.24)+'px');
     hero.style.setProperty('--visibility',reduced.matches?'1':clamp(1-1.95*progress));
     hero.style.setProperty('--zoom',1+(reduced.matches?0:.18*progress));
     hero.style.setProperty('--foot',pos>70?'hidden':'visible');
-    [paper,null,closeup].forEach((frame,i)=>{
+    [null,paper,closeup].forEach((frame,i)=>{
       if(!frame)return;
       const travel=reduced.matches?0:clamp((h*.5-rects[i].top-rects[i].height*.5)/(h+rects[i].height),-.5,.5);
       frame.style.setProperty('--pan',travel*10+'%');
       sections[i].style.setProperty('--turn',travel*155+'deg');
     });
-    if(heroActive||novaActive)startFrame();
+    if(heroActive||velaActive)startFrame();
   }
   function queueLayout(){if(!scrollPending){scrollPending=true;requestAnimationFrame(layout)}}
   window.addEventListener('scroll',queueLayout,{passive:true});
@@ -123,7 +117,7 @@
   hero.addEventListener('pointerleave',()=>{tx=ty=0;over=false});
 
   // Turn the copper form by touch, mouse, or keyboard.
-  const canvas=$('#nova'),ctx=canvas.getContext('2d'),spin=$('#spin');
+  const canvas=$('#vela'),ctx=canvas.getContext('2d'),spin=$('#spin');
   let parked=reduced.matches,drag=null,phi=0,yaw=0,tilt=0,vy=0,vx=0,auto=0,dirty=true;
   let previous=0,lastDraw=0,raf=0;
   function fit(){
@@ -133,7 +127,7 @@
   function paint(){
     if(!ctx)return;
     const s=canvas.width;
-    drawNova(ctx,s,.4+auto*.17,.39+tilt+.18*Math.sin(auto*.25),-.31+yaw+.32*Math.sin(auto*.26),-.23+phi+auto*.057,phone.matches?96:125);
+    drawVela(ctx,s,.4+auto*.17,.39+tilt+.18*Math.sin(auto*.25),-.31+yaw+.32*Math.sin(auto*.26),-.23+phi+auto*.057,phone.matches?96:125);
     dirty=false;
   }
   function spinState(){
@@ -168,7 +162,7 @@
     const dt=Math.min(.05,(now-previous)/1000);
     previous=now;
     let more=false;
-    if(heroActive&&!reduced.matches){
+    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open]")){
       more=true;
       const f=1-Math.exp(-4.4*dt);
       mx+=(tx-mx)*f;my+=(ty-my)*f;
@@ -178,7 +172,7 @@
       camera.style.setProperty('--y',(-my*1.55+.45*Math.sin(now*.00055))+'%');
       glint.style.setProperty('--light',lx*100+'%');glint.style.setProperty('--height',ly*100+'%');
     }
-    if(novaActive){
+    if(velaActive){
       if(!parked&&!drag){
         auto+=dt;
         const m=dt*60;
