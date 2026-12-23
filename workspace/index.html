@@ -50,12 +50,13 @@
 <div id="page">
 <header id="top"><span class="sub">Opening your workspace…</span></header>
 <div hidden id="sync-warning" role="alert"></div>
+<div hidden id="older-records" role="status"></div>
 <main id="content" tabindex="-1"></main>
 </div>
 <dialog id="panel" aria-labelledby="modal-heading"></dialog>
 <div id="alerts" aria-live="polite"></div>
 </template>
-  <script type="module" src="/workspace/assets/access.mjs?v=2"></script>
+  <script type="module" src="/workspace/assets/access.mjs?v=3"></script>
   <script>
     document.querySelector('#loginForm').addEventListener('submit',e=>e.preventDefault())
     const clock = document.querySelector('.clock')
