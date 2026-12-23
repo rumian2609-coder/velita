@@ -356,6 +356,7 @@ input[type=checkbox]{accent-color:var(--copper);width:18px;height:18px}
 
 
 .empty>.textlink,.about .textlink+.secondary{margin-top:16px}
+.about .secondary+.secondary{margin-top:10px}
 .account-exit button{font-size:14px}
 .user>span:nth-child(2){overflow-wrap:anywhere;min-width:0}
 #page:has(#sync-warning:not([hidden])) #top:empty{display:none}

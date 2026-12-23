@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "npm run test:node && npm run test:browser",
-    "test:node": "node --test core.test.mjs integration.test.mjs ui-lifecycle.test.mjs",
+    "test:node": "node --test core.test.mjs integration.test.mjs restore.test.mjs ui-lifecycle.test.mjs",
     "test:browser": "playwright test"
   },
   "devDependencies": {

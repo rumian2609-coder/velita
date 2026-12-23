@@ -8,11 +8,12 @@ Last updated 23 December 2026. This covers the current workspace at `/workspace/
 - Other devices pick up a change when their tab regains focus, or within 30 seconds. A refresh waits while a dialog is open or a change is unsaved.
 - Every save checks the revision it started from. If another device saved first, the save is refused and the edits stay in the tab, where they can be downloaded.
 - Records saved in a browser before syncing was switched on are copied only when the account is still empty. If the account already has records, the browser copy stays in that browser and the workspace does not mention it.
+- Customers, their logins, demo sites and notes are saved apart from the workspace record. README.md describes them.
 - The archived dashboard still keeps its records only in the browser. They are not synced.
 
 ## Automated tests
 
-GitHub Actions runs every test on every push (`.github/workflows/workspace-tests.yml`). To run them locally with Node 22:
+GitHub Actions runs the browser and Node tests below on every push (`.github/workflows/workspace-tests.yml`). To run them locally with Node 22:
 
 ```sh
 cd workspace/tests
@@ -30,7 +31,9 @@ npm test
 | `expenses.spec.mjs` | Amounts, VAT, totals, foreign currency, renewals and price changes, attachment upload, preview, download, relabelling and deletion |
 | `local-copy.spec.mjs` | Copying earlier browser records and files into an empty account |
 
-**Node tests (20), `tests/*.test.mjs`.** These mostly cover the archived dashboard: its data rules, storage, backups and account changes. They also check redirects and that the workspace's files exist.
+**Node tests (29), `tests/*.test.mjs`.** Nine cover restoring a records download. The rest mostly cover the archived dashboard: its data rules, storage, backups and account changes. They also check redirects and that the workspace's files exist.
+
+**Customer tests, `tests/customers/`.** These cover the Customers page and customer logins against a local Firestore emulator. They need Java and are run by hand, not on every push. README.md has the steps.
 
 ## Known bugs
 
@@ -43,7 +46,8 @@ Each has a test marked `test.fail`, which describes the correct behaviour. When 
 
 ## Not covered
 
-- The deployed Firestore security rules are not in this repository and are not tested. The fake only allows an account to reach its own records, which does not show that the live rules do the same.
+- The tests that run on every push do not check the deployed Firestore security rules. The fake only allows an account to reach its own records, which does not show that the live rules do the same. It refuses all customer data, so the Customers page only shows its setup step in these tests.
+- Restoring a download is tested as data rules, not through its dialog.
 - The fake follows Firestore's documented transactions and size limits but is not Firestore itself. Real sign-in, reset emails and network behaviour are not exercised.
 - PDF and image previews, Safari, Firefox, physical phones and accessibility conformance are not tested.
 - The layout checks from October 2026 (320 to 1440 px) were made on the earlier dashboard and have not been repeated for the current workspace.

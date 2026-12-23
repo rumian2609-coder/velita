@@ -1,5 +1,10 @@
 const uid = () => JSON.parse(localStorage.getItem("fake-firebase-user"))?.uid;
 
+// Customer logins, demos and notes have their own tests against the Firestore
+// emulator, in tests/customers. Here they answer like rules that refuse them, so
+// the Customers page shows its setup step and never uses up a planned failure.
+const refused = () => Object.assign(new Error("Fake Firebase: permission-denied"), { name: "FirebaseError", code: "permission-denied" });
+
 async function call(request) {
   const { error, value } = await window.fakeFirebase({ uid: uid(), ...request });
   if (error) throw Object.assign(new Error(error.message), { name: "FirebaseError", code: error.code });
@@ -34,6 +39,7 @@ export function doc(parent, ...segments) {
   return { path: [parent.path, ...segments].filter(Boolean).join("/") };
 }
 export async function getDoc(ref) {
+  if (!ref.path.startsWith("velitaStaff/")) throw refused();
   return snapshot(await call({ op: "get", path: ref.path }));
 }
 export function writeBatch() {

@@ -6,8 +6,8 @@
   const phone = matchMedia('(max-width: 700px)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const clamp = (n,low=0,high=1) => Math.min(high,Math.max(low,n));
-  const mast=$('#mast'), menu=$('#menu'), toggle=$('#toggle'), hero=$('.hero'), studio=$('#studio'), work=$('#work'), contact=$('#contact');
-  const sections=[work,studio,contact];
+  const mast=$('#mast'), menu=$('#menu'), toggle=$('#toggle'), hero=$('.hero'), studio=$('#studio'), work=$('#work'), demo=$('#demo'), contact=$('#contact');
+  const sections=[work,demo,studio,contact];
   const links=$$('.desktop a');
   const clock=$('time');
   const localTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam', hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -78,7 +78,7 @@
       reference=pos;
     }
     if(pos<10)mast.classList.remove('down');
-    mast.classList.toggle('onLight',rects[0].top<=mark&&rects[1].bottom>mark);
+    mast.classList.toggle('onLight',[0,2].some(i=>rects[i].top<=mark&&rects[i].bottom>mark));
     mast.classList.toggle('away',pos>60);
     links.forEach((link,i)=>{
       if(i===active)link.setAttribute('aria-current','location');
@@ -91,10 +91,9 @@
     hero.style.setProperty('--visibility',reduced.matches?'1':clamp(1-1.95*progress));
     hero.style.setProperty('--zoom',1+(reduced.matches?0:.18*progress));
     hero.style.setProperty('--foot',pos>70?'hidden':'visible');
-    [null,paper,closeup].forEach((frame,i)=>{
-      if(!frame)return;
+    [null,null,paper,closeup].forEach((frame,i)=>{
       const travel=reduced.matches?0:clamp((h*.5-rects[i].top-rects[i].height*.5)/(h+rects[i].height),-.5,.5);
-      frame.style.setProperty('--pan',travel*10+'%');
+      if(frame)frame.style.setProperty('--pan',travel*10+'%');
       sections[i].style.setProperty('--turn',travel*155+'deg');
     });
     if(heroActive||velaActive)startFrame();
@@ -162,7 +161,7 @@
     const dt=Math.min(.05,(now-previous)/1000);
     previous=now;
     let more=false;
-    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open]")){
+    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden])")){
       more=true;
       const f=1-Math.exp(-4.4*dt);
       mx+=(tx-mx)*f;my+=(ty-my)*f;
