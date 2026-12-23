@@ -1,12 +1,15 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Velita Workspace</title>
-<meta name="robots" content="noindex,nofollow">
-<script>
- const page=location.hash.slice(1)
- const destinations=['overview','projects','tracker','notes','business','links','finance','activity']
- location.replace('/staff/'+(destinations.includes(page)?'#'+page:page==='tasks'?'#tracker':''))
-</script>
-<noscript><meta http-equiv="refresh" content="0;url=/staff/"></noscript>
-</head><body><a href="/staff/">Open Velita Workspace</a></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Velita Workspace</title>
+  <script>
+    const hash = location.hash === '#tasks' ? '#tracker' : location.hash;
+    location.replace('/workspace/' + location.search + hash);
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=/workspace/"></noscript>
+</head>
+<body><a href="/workspace/">Open Velita Workspace</a></body>
+</html>

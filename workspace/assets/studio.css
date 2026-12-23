@@ -103,7 +103,7 @@ h2{font-size:clamp(29px,2.32vw,39px);line-height:1.08;letter-spacing:-.028em}
 .secondary:hover{background:var(--pale)}
 .hero{display:flex;flex-direction:column;position:relative;isolation:isolate;width:100%;justify-content:center;align-items:flex-start;color:#fff3e6;overflow:hidden;background:#2c140e;min-height:clamp(214px,17.6vw,300px);border-radius:var(--curve);padding:clamp(25px,2.28vw,43px) clamp(30px,3vw,54px);box-shadow:0 3px 5px #3417050b}
 .hero:before,.hero:after{content:'';position:absolute;inset:0;z-index:-1}
-.hero:before{inset:5% 1.5% 5% auto;width:57%;background:url(/staff/assets/canal-sketch.jpg) center/contain no-repeat;mix-blend-mode:screen;filter:contrast(1.38) brightness(.77) saturate(.87);transform-origin:center;transition:transform 1.15s cubic-bezier(.25,.6,.25,1)}
+.hero:before{inset:5% 1.5% 5% auto;width:57%;background:url(/workspace/assets/canal-sketch.jpg) center/contain no-repeat;mix-blend-mode:screen;filter:contrast(1.38) brightness(.77) saturate(.87);transform-origin:center;transition:transform 1.15s cubic-bezier(.25,.6,.25,1)}
 .hero:after{background:radial-gradient(ellipse at 2% 5%,#68362033,transparent 58%);box-shadow:inset 0 0 0 1px #4c291848;border-radius:inherit}
 .hero:hover:before{transform:scale(1.026)}
 .hero .caps{color:#fcc59f;gap:10px;font-size:10.5px}

@@ -11,10 +11,10 @@ import { createWorkspaceStore } from "../assets/workspace-store.mjs";
 const staffRoot = fileURLToPath(new URL("../", import.meta.url));
 const siteRoot = resolve(staffRoot, "..");
 const read = (path) => readFileSync(resolve(staffRoot, path), "utf8");
-const pages = ["index.html", "dashboard/index.html"];
+const pages = ["archive/sign-in.html", "archive/index.html"];
 const authHashes = {
-  "index.html": "c9b195717138f1bc28d5ac7cbc47921396f624578d508a8f9b9011cffeeb0932",
-  "dashboard/index.html": "9f57c4b1beaf0d8a6451e222e884eb77ed9f9172738eec5d9a1404578148a5d2"
+  "archive/sign-in.html": "3a6a36db34100d2a37eaf9e9104e40c20c18f82d1b5b6f33507bf525f0f4e551",
+  "archive/index.html": "a880fab8a43a324033321506bd07371a71508a5fae79c961e462da979d969b3a"
 };
 
 function attributes(source) {
@@ -44,7 +44,7 @@ function memoryStorage() {
   };
 }
 
-test("the existing login and dashboard Firebase auth bodies remain byte-for-byte unchanged", () => {
+test("the archived Firebase modules match their reviewed workspace-route versions", () => {
   for (const page of pages) {
     const modules = [...read(page).matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
       .filter(([, attrs, body]) => attributes(attrs).get("type") === "module"
@@ -55,10 +55,38 @@ test("the existing login and dashboard Firebase auth bodies remain byte-for-byte
   }
 });
 
-test("the staff shell retains unique auth hooks, accessible login fields and private indexing metadata", () => {
+test("workspace entry points keep deep links and never redirect outside the workspace", () => {
+  for (const [source, hash, target] of [
+    ["../staff/index.html", "#projects", "/workspace/#projects"],
+    ["../staff/dashboard/index.html", "#tasks", "/workspace/#tracker"],
+    ["../staff/dashboard/index.html", "#finance", "/workspace/#finance"],
+    ["../staff/archive/index.html", "", "/workspace/archive/"],
+    ["../staff/archive/sign-in.html", "", "/workspace/archive/sign-in.html"],
+    ["dashboard/index.html", "#notes", "/workspace/#notes"],
+    ["dashboard/index.html", "#tasks", "/workspace/#tracker"]
+  ]) {
+    const html = read(source);
+    assert.match(html, /noindex,nofollow/);
+    let destination;
+    const location = { hash, search: "", replace(value) { destination = value; } };
+    vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], {location});
+    assert.equal(destination, target);
+  }
+  const login = read("index.html");
+  assert.match(login, /Velita Workspace/);
+  assert.match(login, /noindex,nofollow/);
+  for (const id of ["loginForm", "workEmail", "pass", "forgot", "reveal", "login", "workspace-shell"]) {
+    assert.ok(login.includes('id="' + id + '"'));
+  }
+  const access = read("assets/access.mjs");
+  assert.match(access, /location\.origin\+'\/workspace\/'/);
+  assert.doesNotMatch(login + access + read("assets/studio.mjs"), /['"]\/?staff\//);
+});
+
+test("the archived shell retains unique auth hooks, accessible login fields and private indexing metadata", () => {
   const requiredIds = {
-    "index.html": ["staffLoginForm", "email", "password", "togglePassword", "statusMessage", "forgotPassword"],
-    "dashboard/index.html": ["authLoading", "authStatus", "userEmail", "signOutButton", "mobileSignOut", "workspaceRoot", "saveStatus"]
+    "archive/sign-in.html": ["staffLoginForm", "email", "password", "togglePassword", "statusMessage", "forgotPassword"],
+    "archive/index.html": ["authLoading", "authStatus", "userEmail", "signOutButton", "mobileSignOut", "workspaceRoot", "saveStatus"]
   };
   for (const page of pages) {
     const elements = tags(read(page));
@@ -70,14 +98,14 @@ test("the staff shell retains unique auth hooks, accessible login fields and pri
     const directives = robots.attrs.get("content").toLowerCase().split(/[\s,]+/);
     assert.ok(directives.includes("noindex") && directives.includes("nofollow"));
   }
-  const login = tags(read("index.html"));
+  const login = tags(read("archive/sign-in.html"));
   for (const [id, type, autocomplete] of [["email", "email", "email"], ["password", "password", "current-password"]]) {
     const input = login.find(({ name, attrs }) => name === "input" && attrs.get("id") === id);
     assert.equal(input?.attrs.get("type"), type);
     assert.equal(input?.attrs.get("autocomplete"), autocomplete);
     assert.ok(login.some(({ name, attrs }) => name === "label" && attrs.get("for") === id));
   }
-  const dashboard = read("dashboard/index.html");
+  const dashboard = read("archive/index.html");
   assert.match(dashboard, /\bdata-workspace-shell(?:\s|>)/);
   assert.match(dashboard, /\bdata-workspace-nav(?:\s|>)/);
   assert.match(dashboard, /href=["']#workspaceRoot["']/);

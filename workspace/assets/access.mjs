@@ -44,17 +44,17 @@ forgot.addEventListener('click',async()=>{
  if(!email.reportValidity())return
  state('Requesting a reset link…',true)
  try{
-  await sendPasswordResetEmail(auth,email.value.trim(),{url:location.origin+'/staff/'})
-  state('If that email has a staff account, a reset link is on its way.')
+  await sendPasswordResetEmail(auth,email.value.trim(),{url:location.origin+'/workspace/'})
+  state('If that email has a workspace account, a reset link is on its way.')
  }catch(err){
-  state(err.code==='auth/user-not-found'?'If that email has a staff account, a reset link is on its way.':'Couldn’t request a reset. Check your email and try again.')
+  state(err.code==='auth/user-not-found'?'If that email has a workspace account, a reset link is on its way.':'Couldn’t request a reset. Check your email and try again.')
  }
 })
 function sheet(path){
  return new Promise((resolve,reject)=>{
   const link=document.createElement('link')
   link.rel='stylesheet'
-  link.href='/staff/assets/'+path+'?v=1'
+  link.href='/workspace/assets/'+path+'?v=1'
   link.media='not all'
   link.onload=()=>resolve(link)
   link.onerror=()=>{link.remove();reject(new Error('Style unavailable'))}
@@ -81,7 +81,7 @@ async function open(user){
   studio.mount(user,store,()=>signOut(auth))
  }catch(err){
   if(mounted){
-   document.body.innerHTML='<main><h1>Velita</h1><p>Unable to load this workspace. <a href="/staff/">Try again</a></p></main>'
+   document.body.innerHTML='<main><h1>Velita</h1><p>Unable to load this workspace. <a href="/workspace/">Try again</a></p></main>'
   }else{
    state('Couldn’t open your workspace. Check the connection and try again.')
    login.querySelector('span').textContent='Try again'
@@ -90,7 +90,7 @@ async function open(user){
 }
 function endSession(){
  document.body.replaceChildren()
- location.replace('/staff/')
+ location.replace('/workspace/')
 }
 onAuthStateChanged(auth,user=>{
  if(mounted&&user?.uid!==mounted){endSession();return}

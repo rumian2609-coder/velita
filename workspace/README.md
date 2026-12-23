@@ -1,6 +1,6 @@
-# Velita staff workspace
+# Velita Workspace
 
-The sign-in screen and workspace use /staff/ on the Velita site. Firebase Authentication handles the existing email and password accounts and password resets. The page loads the dashboard after the user signs in. The dashboard bookmark at /staff/dashboard/ preserves supported page hashes and returns to /staff/.
+The sign-in screen and workspace use /workspace/ on the Velita site. Firebase Authentication handles the existing email and password accounts and password resets. The page loads the dashboard after the user signs in. The dashboard bookmark at /workspace/dashboard/ preserves supported page hashes and returns to /workspace/. Old /staff/ bookmarks redirect to the corresponding workspace pages.
 
 The workspace entry point is assets/access.mjs. The UI is in assets/studio.mjs and storage is in assets/studio-store.mjs. This is a static deployment. Public files must never contain a user's checklist, invoices, notes, or login credentials. The Firebase web config is the existing public client configuration.
 
@@ -8,4 +8,4 @@ Records use a separate namespace for each signed-in UID. The storage badge indic
 
 Import checklist reads task records from a private JSON file, skips duplicate titles and keeps existing notes and expenses. A records download contains metadata only. Download original files from their expense entries.
 
-Old browser records remain at /staff/archive/ under the original per-user storage key. They are separate from the current workspace. 
+Old browser records remain at /workspace/archive/ under the original per-user storage key. They are separate from the current workspace.

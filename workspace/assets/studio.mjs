@@ -657,7 +657,7 @@ function sidebar(){
  <nav aria-label="Main"><h2 class="caps">Workspace</h2>${links(['overview','projects','tracker','notes'])}
  <h2 class="caps">Studio</h2>${links(['business','finance','links','activity'])}</nav>
  <div class="silk" aria-hidden="true"></div>
- <button class="user" aria-label="Workspace preferences" data-action="profile"><span class="avatar">${initials}</span><span>${esc(user.displayName||"Velita")}<small>Staff account</small></span>${icon('settings',17)}</button>`
+ <button class="user" aria-label="Workspace preferences" data-action="profile"><span class="avatar">${initials}</span><span>${esc(user.displayName||"Velita")}<small>Workspace account</small></span>${icon('settings',17)}</button>`
  $('#top').innerHTML=`<button class="icon" data-action="sidebar" aria-label="Toggle navigation" aria-controls="rail">${icon(isMobile()?'menu':'panel',19)}</button>
  <div class="crumb"><button class="homeWord" aria-label="Workspace home" data-action="go" data-value="overview">Velita</button><span>Workspace</span>${icon('chevron',13)} <b>${pages[route]}</b></div>
  <div class="tools"><button class="quickSearch" data-action="find" aria-label="Search workspace">${icon('search',17)}<span>Search</span><kbd>⌘ K</kbd></button>
@@ -759,7 +759,7 @@ const siteBase='https://www.velita.co/'
 const destinations=[
  ['Home','#home','Velita'],['Studio','#studio','Velita'],['Work','#work','Velita'],['Contact','#contact','Velita'],['404 page','404.html','Velita'],
  ['App privacy policy','app-privacy/','App & legal'],['Delete account','delete-account/','App & legal'],
- ['Staff sign-in','staff/','Staff'],['Previous records','staff/archive/','Staff']
+ ['Workspace sign-in','workspace/','Workspace access'],['Previous records','workspace/archive/','Workspace access']
 ]
 function pageLink(item,copy=true){
  const [title,path]=item,url=siteBase+path
@@ -770,7 +770,7 @@ function linksPage(){
  const termsTask=tasks.find(t=>t.phase==="Legal & security"&&/draft terms/i.test(t.title))
  const terms=`<button class="terms-task" data-action="${termsTask?"task":"addTerms"}" data-value="${termsTask?.id||""}"><span>Terms &amp; conditions<small>Unpublished · ${termsTask?"Open draft task":"Create draft task"}</small></span>${icon('chevron',16)}</button>`
  const internal=Object.keys(pages).filter(k=>k!=='links').map(k=>`<button data-action="go" data-value="${k}">${icon(k,17)}${pages[k]}${icon('chevron',15)}</button>`).join('')
- return heading('Studio <em>links</em>','Open a page or copy its address.')+`<div class="links-grid"><div>${section('Velita')}</div><div>${section('App & legal',terms)}${section('Staff')}</div></div><section class="card link-section shortcuts"><h2>Workspace</h2><div>${internal}</div></section>`
+ return heading('Studio <em>links</em>','Open a page or copy its address.')+`<div class="links-grid"><div>${section('Velita')}</div><div>${section('App & legal',terms)}${section('Workspace access')}</div></div><section class="card link-section shortcuts"><h2>Workspace</h2><div>${internal}</div></section>`
 }
 async function copyLink(url){
  try{await navigator.clipboard.writeText(url);notify('Link copied')}

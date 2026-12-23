@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#100705">
+  <title>Sign in — Velita Workspace</title>
+  <link rel="icon" href="/assets/favicon.png">
+  <link rel="preload" href="/assets/fonts/InstrumentSerif-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/assets/fonts/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="/assets/fonts/parisienne-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/workspace/assets/entrance.css?v=2">
+</head>
+<body>
+  <div class="artwork" aria-hidden="true"><img src="/assets/images/copper.jpg" width="1672" height="941" alt="" fetchpriority="high"></div>
+  <header>
+    <a class="wordmark" href="/" aria-label="Velita home">Velita</a>
+    <a class="back" href="/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Back to velita.co</a>
+  </header>
+  <main>
+    <div class="entry">
+      <p class="label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>Velita Workspace</p>
+      <h1>Welcome <em>back.</em></h1>
+      <form id="loginForm" aria-label="Workspace sign-in" method="post">
+        <label for="workEmail">Work email</label>
+        <input id="workEmail" name="email" type="email" inputmode="email" required autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="name@velita.co">
+        <div class="label-line"><label for="pass">Password</label><button id="forgot" type="button" disabled>Forgot password?</button></div>
+        <div class="pass-line">
+          <input id="pass" type="password" required autocomplete="current-password" placeholder="Your password">
+          <button type="button" aria-label="Show password" aria-controls="pass" id="reveal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12S5.7 5 12 5s10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M4 4l16 16"/></svg>
+          </button>
+        </div>
+        <p id="message" aria-live="polite" role="status">Connecting to Velita…</p>
+        <button id="login" class="enter" type="submit" disabled><span>Sign in</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+      </form>
+      <noscript>Turn on JavaScript to sign in.</noscript>
+    </div>
+  </main>
+  <footer>
+    <span class="place">Rotterdam<span class="clock" hidden></span></span>
+    <a class="archive" href="/workspace/archive/" title="Open records saved in this browser with your previous login">Previous records <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </footer>
+  <template id="workspace-shell">
+<a class="skip" href="#content">Skip to content</a>
+<div class="underlay" data-action="sidebar" aria-hidden="true"></div>
+<aside aria-label="Workspace sidebar" id="rail"></aside>
+<div id="page">
+<header id="top"><span class="sub">Opening your workspace…</span></header>
+<div hidden id="sync-warning" role="alert"></div>
+<main id="content" tabindex="-1"></main>
+</div>
+<dialog id="panel" aria-labelledby="modal-heading"></dialog>
+<div id="alerts" aria-live="polite"></div>
+</template>
+  <script type="module" src="/workspace/assets/access.mjs?v=2"></script>
+  <script>
+    document.querySelector('#loginForm').addEventListener('submit',e=>e.preventDefault())
+    const clock = document.querySelector('.clock')
+    const time = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+    function updateClock(){clock.textContent=time.format(new Date())}
+    updateClock()
+    clock.hidden=false
+    const clockTimer=setInterval(()=>clock.isConnected?updateClock():clearInterval(clockTimer),15000)
+    const reveal=document.querySelector('#reveal'),passwordInput=document.querySelector('#pass')
+    reveal.addEventListener('click',()=>{
+      const visible=passwordInput.type==='password'
+      passwordInput.type=visible?'text':'password'
+      reveal.setAttribute('aria-label',visible?'Hide password':'Show password')
+    })
+    setTimeout(()=>{
+      const status=document.querySelector('#message')
+      if(status?.textContent==='Connecting to Velita…')status.textContent='Taking longer than expected. Check your connection and reload.'
+    },12000)
+  </script>
+</body>
+</html>
