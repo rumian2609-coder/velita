@@ -192,14 +192,14 @@ legend,#brief label{font-weight:650;font-size:16px}legend{padding:0;margin-botto
   #studio h2{font-size:min(14.5vw,72px)}
   #studio h3{font-size:32px;margin-top:10px}
   #contact{min-height:max(100svh,640px);padding:96px 20px 96px}
-  #contact>.lake{top:38%}
+  #contact>.lake{top:max(30%,250px)}
   .lake :is(img,video){object-position:50% 50%}
   .lake::after{background:linear-gradient(var(--bg),#12060400 14%,#12060400 52%,#120604dd 88%)}
   #contact .txt{gap:16px}
   #contact h2{font-size:min(24vw,130px)}
   .mail a{font-size:27px}
   .last{gap:20px;font-size:15px}
-  #dock{display:flex;position:fixed;z-index:20;left:12px;right:12px;bottom:max(12px,var(--safe,0px));height:62px;padding:5px;border-radius:99px;background:#29110af5;border:1px solid var(--line);max-width:460px;margin:auto}
+  #dock{display:flex;position:fixed;z-index:20;left:12px;right:12px;bottom:max(12px,var(--safe,0px));height:62px;padding:5px;border-radius:99px;background:#29110a;border:1px solid var(--line);max-width:460px;margin:auto}
   #dock a{flex:1 1 auto;display:grid;place-items:center;font-size:15px;font-weight:600;position:relative;border-radius:99px;padding:0 6px;transition:color .3s;white-space:nowrap}
   #dock a[aria-current]{color:#1d0903}
   #dock i{position:absolute;left:0;top:5px;bottom:5px;width:var(--w,0);transform:translateX(var(--x,0));border-radius:99px;background:linear-gradient(120deg,#ffcaa0,#e27a3d 60%,#ffb582);transition:transform .55s var(--ease),width .55s var(--ease),opacity .3s;opacity:var(--o,0)}

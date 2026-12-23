@@ -8,15 +8,18 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,k)=>a+(b-a)*k, rest
 const PARTS=['home','work','demo','studio','contact'].map(id=>document.getElementById(id));
 let awake=false;
 
-/* ---------- films: each one lies over its first picture, and plays while it is in view ---------- */
-const near=new Set(), size=innerWidth>800?'big':'small';
-const watch=new IntersectionObserver(es=>{ for(const e of es) near[e.isIntersecting?'add':'delete'](e.target); films(); },{rootMargin:'30% 0px'});
-$$('video').forEach(v=>{ watch.observe(v); v.addEventListener('playing',()=>v.classList.add('on')); });
+/* ---------- films: each one lies over its first picture. It is fetched when it comes near, and plays while it is in view ---------- */
+const videos=$$('video'), near=new Set(), seen=new Set(), size=innerWidth>800?'big':'small', still=calm.matches||navigator.connection?.saveData;
+for(const [set,rootMargin] of [[near,'60% 0px'],[seen,'-1px 0px']]){
+  const watch=new IntersectionObserver(es=>{ for(const e of es) set[e.isIntersecting?'add':'delete'](e.target); films(); },{rootMargin});
+  videos.forEach(v=>watch.observe(v));
+}
+videos.forEach(v=>{ v.onplaying=()=>v.classList.add('on'); v.onerror=()=>v.classList.remove('on'); }); // the picture stays if a film can't play
 function films(){
-  for(const v of $$('video')){
-    if(!awake||calm.matches||!near.has(v)||v.closest('.show:not(.on)')){ v.pause(); continue; }
-    if(!v.src) v.src=`media/${v.dataset[size]}.mp4`;
-    if(v.paused){ v.muted=true; v.play().catch(()=>{}); }
+  for(const v of videos){
+    const may=awake&&!still&&!v.closest('.show:not(.on)');
+    if(may&&near.has(v)&&!v.src){ v.preload='auto'; v.muted=true; v.src=`media/${v.dataset[size]}.mp4`; }
+    if(!may||!seen.has(v)) v.pause(); else if(v.paused) v.play().catch(()=>{});
   }
 }
 
