@@ -30,20 +30,25 @@
  pin.oninput=()=>{pin.value=pin.value.replace(/\D/g,'');problem('')};
  const submit=form.querySelector('.solid'),submitText=submit.innerHTML;
  const offline='We couldn’t check your login. Check your connection and try again.',paused='This demo is closed for now. Write to hello@velita.co and we’ll help.';
+ // Finds the demo that belongs to a login. Throws an error whose message can be shown, with the field it is about.
+ async function login(username,code){
+  const fail=(message,field)=>Object.assign(Error(message),{field}),name=username.trim().toLowerCase();
+  if(!name)throw fail('Enter the username we gave you.','user');
+  if(code.length<4)throw fail('Enter all 4 numbers of your PIN.','pin');
+  let api,key,demo;
+  try{api=await remote();key=await api.loginKey(name,code);demo=await api.openDemo(key)}
+  catch(err){throw fail(err.code==='paused'?paused:offline)}
+  if(!demo)throw fail('That username and PIN don’t match. Check them and try again.');
+  if(!hasPage(demo))throw fail('Your demo isn’t ready yet. We’ll let you know when it is.','user');
+  open=demo;saved=key;store.set('login',key);
+  api.markOpened(demo.id).catch(()=>{});
+  frame();
+ }
  form.onsubmit=async e=>{
   e.preventDefault();if(submit.disabled||busy)return;
-  const name=user.value.trim().toLowerCase();
-  if(!name)return problem('Enter the username we gave you.',user);
-  if(pin.value.length<4)return problem('Enter all 4 numbers of your PIN.',pin);
   submit.disabled=true;submit.textContent='Checking…';
-  try{
-   const {loginKey,openDemo,markOpened}=await remote(),key=await loginKey(name,pin.value),demo=await openDemo(key);
-   if(!demo)return problem('That username and PIN don’t match. Check them and try again.');
-   if(!hasPage(demo))return problem('Your demo isn’t ready yet. We’ll let you know when it is.',user);
-   open=demo;saved=key;store.set('login',key);pin.value='';
-   markOpened(demo.id).catch(()=>{});
-   enter();
-  }catch(err){problem(err.code==='paused'?paused:offline)}
+  try{await login(user.value,pin.value);pin.value='';enter()}
+  catch(err){problem(err.message,{user,pin}[err.field])}
   finally{submit.disabled=false;submit.innerHTML=submitText}
  };
  const hasPage=demo=>demo.type==='file'?!!demo.html:/^https:\/\//.test(demo.url||'');
@@ -61,7 +66,6 @@
  },{passive:true});
  async function enter(){
   if(busy)return;
-  frame();
   if(calm.matches)return go('preview');
   busy=true;document.activeElement.blur();
   try{
@@ -80,8 +84,14 @@
   }
  }
 
+ // Modern has its own login form and way in, and shares the login and everything after it.
+ window.velitaDemo={login,async open(){
+  white.classList.add('on');await wait(calm.matches?0:520);
+  go('preview');await wait(120);white.classList.remove('on');
+ }};
+
  // Views. The hash keeps the browser's Back button working.
- const viewer=q('#viewer'),page=[q('#mast'),q('#main'),q('#contact')];
+ const viewer=q('#viewer'),modern=q('#modern'),page=[q('#mast'),q('#main'),q('#contact'),modern];
  let current='';
  // An uploaded website runs in a sandbox, apart from velita.co.
  let framed=null;
@@ -99,12 +109,15 @@
   if(name==='preview'&&!open){askLogin(false);name='demo';q('#demo').scrollIntoView();}
   const was=current;current=name==='preview'?name:'';
   viewer.hidden=current!=='preview';
-  page.forEach(el=>el.inert=!!current);
+  page.forEach(el=>el.inert=!!current||(el!==modern&&document.documentElement.classList.contains('modern-on')));
   if(current==='preview'){frame();q('#demoName').textContent='Demo for '+open.name;loadNotes();text.value=store.get('unsaved-'+open.id,'');drawNotes();if(was!==current)q('#grip').focus({preventScroll:true})}
   dispatchEvent(new Event('resize'));
  }
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
- q('#leave').onclick=()=>{go('home');scrollTo({top:0,behavior:'instant'});q('#mast .signature').focus({preventScroll:true})};
+ q('#leave').onclick=()=>{
+  if(document.documentElement.classList.contains('modern-on')){go('demo');modern.focus();return}
+  go('home');scrollTo({top:0,behavior:'instant'});q('#mast .signature').focus({preventScroll:true});
+ };
 
  // The floating window rests in one of four corners.
  const box=q('#float'),grip=q('#grip');

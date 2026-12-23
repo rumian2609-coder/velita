@@ -28,12 +28,6 @@
 @media(max-width:700px){#menu div>a{font-size:min(15vw,9.15svh)}}
 
 /* Gallery and project details */
-.shortcuts{display:flex;align-items:center;gap:clamp(.76rem,1.4vw,2rem);font:550 clamp(.96rem,1.22vw,1.5rem) Manrope;animation:arrive 1.2s .52s both;margin-top:.4em}
-.shortcuts i{background:#f6c8a4;width:4px;height:4px;border-radius:50%}
-.shortcuts button{padding:.8em 0;position:relative}
-.shortcuts button:hover{color:#f9b37e}
-.shortcuts button:after{content:'';position:absolute;inset:auto 0 .53em;height:1px;background:currentColor;transform:scaleX(0);transition:.45s var(--ease);transform-origin:left}
-.shortcuts button:hover:after{transform:scaleX(1)}
 .collection{background:linear-gradient(129deg,#fff5e7,#f2dfcc);color:var(--sepia);display:block;min-height:0;padding-block:max(7rem,8.4vw)}
 .collectionhead,.triptych h3,.dashhead,.dashline,.turn{display:flex;align-items:center;justify-content:space-between}
 .collectionhead{align-items:baseline;margin-bottom:3.6vw}
@@ -115,10 +109,9 @@
 .story .visual.art2{aspect-ratio:auto;padding:1.5rem 0}
 .turn{padding:.45rem 5vw;font-size:.87rem}
 .detail{max-height:95dvh;width:95vw}
-.shortcuts{gap:2.85vw;font-size:clamp(.83rem,3.8vw,1.1rem)}
 .intro p{max-width:min(80vw,20rem)}
 }
-@media(prefers-reduced-motion:reduce){.shortcuts,.detail[open]{animation:none}.visual>*{transition:none}}
+@media(prefers-reduced-motion:reduce){.detail[open]{animation:none}.visual>*{transition:none}}
 .invite small{display:block;line-height:1.4;font:500 clamp(.78rem,.94vw,1.12rem)/1.45 Manrope;letter-spacing:-.01em;margin-top:.85rem}
 .collection .invite{text-align:right;color:#73402a}
 .contact .invite small{color:#f4d6bf}
@@ -243,8 +236,7 @@
  #compose,#copyBrief{font-size:.91rem}
 }
 @media(prefers-reduced-motion:reduce){
- .detail[open],.study,.shortcuts{animation:none}
- #viewport *,#viewport *:before,#viewport *:after,.board *{transition:none!important}
+ .detail[open],.study, #viewport *,#viewport *:before,#viewport *:after,.board *{transition:none!important}
 }
 /* Only the list itself should scroll when focus moves to the input. */
 .story .visual,.story .board,.story #adaptive{overflow:clip}

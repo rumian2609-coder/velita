@@ -1,0 +1,81 @@
+/* Velita has two looks. Classic is this page; Modern is the page in /modern/, shown over it in a frame. */
+/* The switch between them */
+.looks{display:flex;padding:3px;border-radius:99px;border:1px solid;border-color:color-mix(in srgb,currentColor 32%,transparent);font-size:.9rem;font-weight:600;background:color-mix(in srgb,currentColor 7%,transparent)}
+.looks button{min-height:38px;padding:0 .95rem;border-radius:99px}
+.looks button[aria-pressed=true]{background:linear-gradient(120deg,#ffcaa0,#e27a3d 60%,#ffb582);color:#1d0903;text-shadow:none}
+/* Classic: one clear button per screen */
+.fill,.edge{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 1.7rem;border-radius:99px;font-weight:650;font-size:clamp(1rem,1.12vw,1.25rem);letter-spacing:-.015em;border:1.5px solid var(--paper);transition:background .3s,color .3s,border-color .3s,transform .4s var(--ease)}
+.fill{background:var(--paper);color:#23100a}
+.fill:active,.edge:active{transform:scale(.97)}
+.intro p{max-width:27em}
+.contact{min-height:100svh}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:clamp(1.5rem,2.3vw,3rem);animation:arrive 1.2s .52s var(--ease) both}
+.collection .fill{background:#3d2116;border-color:#3d2116;color:#fff1df}
+@media(hover:hover){.fill:hover,.collection .fill:hover{background:#ffb987;border-color:#ffb987;color:#23100a}.edge:hover{background:#fff1df1f}}
+.contact .invite{margin-top:2rem}.contact-copy .brief{margin-top:0}
+#demoStart{margin-top:.5rem}
+/* A cleaner header over the join between light and dark sections */
+#mast.away::before,#mast.onLight::before{background:none;inset:0 0 -22%;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);-webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
+/* Light that travels slowly along the ribbon */
+.ribbon .sheen{position:absolute;inset:0;filter:brightness(2.1) saturate(1.1);mix-blend-mode:screen;opacity:.75;-webkit-mask:linear-gradient(105deg,#0000 40%,#000 50%,#0000 60%) 130% 0/320% 100% no-repeat;mask:linear-gradient(105deg,#0000 40%,#000 50%,#0000 60%) 130% 0/320% 100% no-repeat;animation:travel 9s 1.4s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes travel{0%{-webkit-mask-position:130% 0;mask-position:130% 0}65%,100%{-webkit-mask-position:-30% 0;mask-position:-30% 0}}
+/* The next section slides over the opening like a sheet */
+.collection{border-radius:clamp(26px,3vw,48px) clamp(26px,3vw,48px) 0 0}
+.triptych .visual{border-radius:clamp(16px,1.5vw,26px)}
+.captag{font-size:clamp(.8125rem,.84vw,1rem);letter-spacing:.05em}
+.triptych p{color:#573826}
+.triptych h3 span{display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;border:1px solid #90472559;transition:background .35s,color .35s,transform .5s}
+.triptych article:hover h3 span{background:#904725;color:#fff1df;transform:none}
+.chapters button,.layer-btn{font-weight:550}
+.menuSound{display:none}
+@media(max-width:1180px){.soundText{display:none}}
+@media(max-width:950px) and (min-width:701px){.desktop{position:static;transform:none;margin-left:auto;margin-right:1.4rem}.tools .sound{display:none}}
+@media(max-width:800px){
+  /* Work becomes one row to swipe through instead of three screens to scroll */
+  .collection{padding-block:6rem 3.6rem}
+  .collectionhead{margin-bottom:1.4rem;max-width:none}
+  .collectionhead .invite{display:none}
+  .triptych{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--edge);margin:0 calc(var(--edge)*-1);padding:0 var(--edge) 6px;scrollbar-width:none}
+  .triptych::-webkit-scrollbar{display:none}
+  .triptych article{flex:0 0 min(80vw,24rem);max-width:none;margin:0;scroll-snap-align:start}
+  .triptych .visual{aspect-ratio:1.02}
+  .triptych h3{font-size:clamp(2.3rem,10vw,3.2rem)}
+  .captag{margin-top:1rem}
+}
+@media(max-width:700px){
+  .tools{gap:.95rem}.tools .sound{display:none}
+  .topbar{font-size:1rem}
+  .looks button{min-height:36px;padding:0 .72rem;font-size:.875rem}
+  .signature{font-size:2.35rem}
+  #toggle{gap:.5rem}#toggle i{display:none}
+  .intro{right:var(--edge)}
+  .intro p{font-size:1.09rem;max-width:21rem;margin-top:1.1rem}
+  .actions{gap:.6rem;margin-top:1.35rem}
+  .actions>*{flex:1 1 0;padding:0 .6rem;min-height:52px;font-size:1.02rem;white-space:nowrap}
+  .actions .edge{background:#150805a6}
+  .hero-foot{justify-content:center;font-size:.9rem}.hero-foot .scroll{display:none}
+  .ribbon{inset:40% 0 0}
+  .ribbon .sheen{animation-duration:11s}
+  .menuSound{display:flex;align-items:center;min-height:44px;font-weight:550;white-space:nowrap}
+  .menufoot{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.6rem}
+  #menu .menufoot a{font-size:min(12.4vw,3.6rem)}
+  .demo{padding-top:6.6rem;padding-bottom:calc(min(140vw,58rem)*.79)}
+  .demo-copy .fill{width:100%}
+  #studio{padding-block:6.4rem 3.4rem}
+  .contact{padding-top:6.4rem;min-height:max(100svh,36rem)}
+  .contact .invite .fill{width:100%}.contact .invite{width:100%}
+}
+@media(max-width:365px){.looks button{padding:0 .55rem}.signature{font-size:2.1rem}.tools{gap:.6rem}}
+@media(prefers-reduced-motion:reduce){.ribbon .sheen{display:none}}
+
+/* Modern, over the page. Its frame opens and closes through a spill of copper, drawn in #rim. */
+#modern{position:fixed;top:0;left:env(safe-area-inset-left);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:100%;border:0;background:#120604;z-index:40;visibility:hidden}
+#modern.shown{visibility:visible}
+#rim{position:fixed;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none;padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+#rim.on{display:block}
+#rim path{fill:none;stroke-linejoin:round}
+#rim .edge{stroke:url(#rimCopper);stroke-width:22}
+#rim .shine{stroke:#fff1e0;stroke-opacity:.75;stroke-width:2.5}
+.modern-on,.modern-first{overflow:hidden;background:#120604}
+.modern-on body,.modern-first body{background:#120604}
+.modern-on :is(#mast,#main,#contact,.skip),.modern-first :is(#mast,#main,#contact,.skip){visibility:hidden}
