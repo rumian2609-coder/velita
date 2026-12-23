@@ -2,6 +2,8 @@
 
 `firestore.rules` is a proposed set of access rules for the workspace's synced records. It has not been compared with the rules that are live in the Firebase console, and nothing in this folder deploys it.
 
+Do not paste it over the live rules as it stands. It covers only the synced workspace records, so replacing the live rules with it would remove any others, such as the customer demo rules that the Customers page needs.
+
 The workspace stores everything in Firestore, under two paths:
 
 - `velitaStaff/{uid}` holds tasks, notes, expenses and history.
