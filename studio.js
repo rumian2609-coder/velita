@@ -152,7 +152,7 @@
     const dt=Math.min(.05,(now-previous)/1000);
     previous=now;
     let more=false;
-    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),.modern-on,.switching")){
+    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),.modern-on")){
       more=true;
       const f=1-Math.exp(-4.4*dt);
       mx+=(tx-mx)*f;my+=(ty-my)*f;
@@ -162,7 +162,7 @@
       camera.style.setProperty('--y',(-my*1.55+.45*Math.sin(now*.00055))+'%');
       glint.style.setProperty('--light',lx*100+'%');glint.style.setProperty('--height',ly*100+'%');
     }
-    if(velaActive){
+    if(velaActive&&!document.documentElement.classList.contains('modern-on')){
       if(!parked&&!drag){
         auto+=dt;
         const m=dt*60;
