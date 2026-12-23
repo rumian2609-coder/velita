@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="studio.css?v=363d560c64">
   <link rel="stylesheet" href="inside.css?v=327a00daf6">
   <link rel="stylesheet" href="work.css?v=5073b4d7ae">
+  <link rel="stylesheet" href="demo.css?v=13fb7bfe7b">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -28,6 +29,7 @@
       <a href="#home" class="signature" aria-label="Velita home">Velita</a>
       <nav class="desktop" aria-label="Main">
         <a class="roll" href="#work">Work</a>
+        <a class="roll" href="#demo">Your demo</a>
         <a class="roll" href="#studio">Studio</a>
         <a class="roll" href="#contact">Contact</a>
       </nav>
@@ -40,7 +42,7 @@
       </div>
     </div>
     <nav id="menu" aria-label="Mobile" inert>
-      <div><a href="#home">Home</a><a href="#work">Work</a><a href="#studio">Studio</a><a href="#contact">Contact</a></div>
+      <div><a href="#home">Home</a><a href="#work">Work</a><a href="#demo">Your demo</a><a href="#studio">Studio</a><a href="#contact">Contact</a></div>
       <a href="mailto:hello@velita.co">hello@velita.co</a>
     </nav>
   </header>
@@ -128,6 +130,28 @@
           <h3><button aria-haspopup="dialog" data-show="2" aria-label="Explore custom software">Custom software<span>↗</span></button></h3>
           <p>Dashboards, client portals and tools for everyday tasks.</p>
         </article>
+      </div>
+    </section>
+    <section class="demo panel" id="demo" aria-labelledby="demoTitle">
+      <div class="hall" aria-hidden="true">
+        <picture><source media="(max-width: 950px)" srcset="assets/images/archway-tall.jpg"><img src="assets/images/archway.jpg" alt=""></picture>
+        <video id="walk" muted playsinline preload="none" tabindex="-1"><source src="assets/images/archway-walk.mp4" type="video/mp4"><source src="assets/images/archway-walk.webm" type="video/webm"></video>
+        <i class="sunlight"></i>
+      </div>
+      <div class="demo-copy">
+        <h2 id="demoTitle">Step <em>inside.</em></h2>
+        <div id="demoIntro">
+          <p>Your new website is ready. Come in with the username and PIN we gave you.</p>
+          <button type="button" class="under" id="demoStart" aria-controls="demoForm" aria-expanded="false">Open your demo <b aria-hidden="true">↗</b></button>
+        </div>
+        <form id="demoForm" hidden novalidate>
+          <label for="demoUser">Username</label>
+          <input id="demoUser" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <label for="demoPin">PIN</label>
+          <input id="demoPin" inputmode="numeric" maxlength="4" autocomplete="off">
+          <p id="demoError" role="alert"></p>
+          <button class="solid" type="submit">Step inside <span aria-hidden="true">→</span></button>
+        </form>
       </div>
     </section>
     <section class="studio panel" id="studio" data-part="0" data-finish="copper" aria-label="The studio">
@@ -345,9 +369,41 @@
     </div>
   </dialog>
 
+  <div id="whiteout" aria-hidden="true"></div>
+  <div class="view" id="viewer" data-size="full" role="region" aria-label="Your demo website" hidden>
+    <iframe id="demoFrame" title="Your demo website"></iframe>
+    <div class="float" id="float" data-corner="br">
+      <div class="float-head">
+        <button type="button" id="grip" aria-label="Move this window. Drag it, or use the arrow keys."><svg viewBox="0 0 10 16" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="8" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/><circle cx="8" cy="14" r="1.5"/></svg><b>Velita</b><span id="demoName"></span></button>
+        <button type="button" class="round" id="shrink" aria-label="Minimise"><svg class="ln" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      </div>
+      <div class="acts">
+        <button type="button" id="leave"><svg class="ln" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H3m6-6-6 6 6 6"/></svg>Back to Velita</button>
+        <button type="button" id="sizeBtn" aria-pressed="false"><svg class="ln" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="1.5" width="10" height="17" rx="2"/><path d="M9 15.5h2"/></svg>Phone</button>
+        <button type="button" id="notesBtn" aria-expanded="false" aria-controls="notesPane"><svg class="ln" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h14v10H9l-4 3.5v-3.5H3z"/></svg><span>Notes</span></button>
+      </div>
+      <div id="notesPane" hidden>
+        <form id="noteForm">
+          <fieldset class="tags" aria-label="Kind of note">
+            <label><input type="radio" name="tag" value="Change" checked><span>Change this</span></label>
+            <label><input type="radio" name="tag" value="Like"><span>I like this</span></label>
+            <label><input type="radio" name="tag" value="Question"><span>Question</span></label>
+          </fieldset>
+          <textarea id="noteText" maxlength="600" aria-label="Your note" placeholder="For example, could the opening hours be higher up?"></textarea>
+          <button class="solid" type="submit">Save note <span aria-hidden="true">+</span></button>
+        </form>
+        <p class="fine" id="noteStatus" role="status">Notes stay in this browser for now. Velita can’t see them yet.</p>
+        <ul id="noteList"></ul>
+      </div>
+      <button type="button" id="restore" aria-label="Open the Velita window">V</button>
+    </div>
+  </div>
+
   <script src="vela.js?v=e6c162aabc"></script>
-  <script src="studio.js?v=d1e91ace79"></script>
+  <script src="studio.js?v=edce4a019a"></script>
   <script src="inside.js?v=3f7053a939"></script>
   <script src="work.js?v=5faf991570"></script>
+  <script src="demos/customers.js"></script>
+  <script src="demo.js?v=f58a584d33"></script>
 </body>
 </html>
