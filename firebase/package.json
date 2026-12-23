@@ -1,0 +1,12 @@
+{
+  "name": "velita-firestore-rules",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-velita \"node --test rules.test.mjs\""
+  },
+  "devDependencies": {
+    "firebase": "12.17.1",
+    "firebase-tools": "15.40.0"
+  }
+}
