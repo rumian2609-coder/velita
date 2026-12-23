@@ -1,0 +1,13 @@
+{
+  "name": "velita-workspace-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:node && npm run test:browser",
+    "test:node": "node --test core.test.mjs integration.test.mjs ui-lifecycle.test.mjs",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

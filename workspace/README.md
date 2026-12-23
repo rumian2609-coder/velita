@@ -8,4 +8,6 @@ Records use a separate namespace for each signed-in UID. The storage badge indic
 
 Import checklist reads task records from a private JSON file, skips duplicate titles and keeps existing notes and expenses. A records download contains metadata only. Download original files from their expense entries.
 
+Tests and known bugs are described in QA.md.
+
 Old browser records remain at /workspace/archive/ under the original per-user storage key. They are separate from the current workspace.
