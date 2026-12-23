@@ -1,6 +1,7 @@
 import {maxFileSize,parseBackup,planRestore,nextExpenseId} from './studio-restore.mjs?v=1';
+import {customersPage} from './customers.mjs?v=1';
 
-export function mount(user,store,signOut){
+export function mount(user,store,signOut,customerStore){
 'use strict'
 // Keep attachment edits in a draft until the parent expense is saved.
 const financeDocs=(()=>{
@@ -618,6 +619,10 @@ const paths={
  overview:'M4 3.5h5.5q1 0 1 1V10H4q-1 0-1-1V4.5q0-1 1-1ZM14 3.5h6q1 0 1 1V10h-7ZM3 14h7.5v6.5H4q-1 0-1-1ZM14 14h7v5.5q0 1-1 1h-6Z',
  projects:'M3 7V5.5Q3 4 4.5 4H10l2 2h7q2 0 2 2v10q0 2-2 2H5q-2 0-2-2ZM3 9h18',
  tracker:'m3 6 1.7 1.7L8.6 4m-5.6 8 1.7 1.7L8.6 10m-5.6 8 1.7 1.7L8.6 16M12 6h9m-9 6h9m-9 6h9',
+ customers:'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20.5c0-8 16-8 16 0M16.5 4.2a4 4 0 0 1 0 7.6M19 14.5q3 1.7 3 5.5',
+ left:'M20.5 12h-17M10 5.5 3.5 12l6.5 6.5',
+ phone:'M8 2.5h8q1.5 0 1.5 1.5v16q0 1.5-1.5 1.5H8q-1.5 0-1.5-1.5V4Q6.5 2.5 8 2.5ZM10.5 18.5h3',
+ up:'M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5',
  notes:'M6 3.5h12a2 2 0 0 1 2 2v10l-5 5H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM14.5 20.5V15H20M8 8h8m-8 4h5',
  business:'M4 7h16q1.5 0 1.5 1.5v10Q21.5 20 20 20H4q-1.5 0-1.5-1.5v-10Q2.5 7 4 7ZM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 11q9 5 18 0M12 12.5v3',
  finance:'M20 7H5a2 2 0 1 1 0-4h13v4M3 5v13a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3m0-5V8a1 1 0 0 0-1-1m1 4h-4a2.5 2.5 0 0 0 0 5h4Zm-3.5 2.5h.2',
@@ -639,7 +644,7 @@ const paths={
  settings:'M3 8h4m4 0h10M3 16h10m4 0h4M11 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z'
 }
 const icon = (k,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
-const pages={overview:'Overview',projects:'Projects',tracker:'Launch tracker',notes:'Notes',business:'Business',finance:'Finance',links:'Links',activity:'Activity'}
+const pages={overview:'Overview',projects:'Projects',tracker:'Launch tracker',notes:'Notes',customers:'Customers',business:'Business',finance:'Finance',links:'Links',activity:'Activity'}
 const firstName=(user.displayName||"Velita").trim().split(/\s+/)[0]
 const initials=esc((user.displayName||"V").trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase())
 const phases=["Business","Product","Content","Monetization","Legal & security","Testing","Store release","Launch"]
@@ -653,10 +658,10 @@ const clock=(opts)=>new Date().toLocaleString('en-GB',{...opts,timeZone:'Europe/
 const time=()=>clock({hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 const greeting=()=>{let h=parseInt(time());return h<5?'Good evening':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
 function sidebar(){
- const links=keys=>keys.map(k=>`<button data-action="go" data-value="${k}" ${route===k?'aria-current="page"':''}>${icon(k)}${pages[k]}</button>`).join('')
+ const links=keys=>keys.map(k=>`<button data-action="go" data-value="${k}" ${route===k?'aria-current="page"':''}>${icon(k)}${pages[k]}${k==='customers'&&customers.freshTotal()?`<i class="fresh" aria-label="${customers.freshTotal()} new">${customers.freshTotal()}</i>`:''}</button>`).join('')
  $('#rail').innerHTML=`<div class="brandline"><button class="brand" data-action="go" data-value="overview" aria-label="Velita overview">Velita</button>
  <button class="icon closeMenu" data-action="sidebar" aria-label="Close navigation">${icon('close')}</button></div>
- <nav aria-label="Main"><h2 class="caps">Workspace</h2>${links(['overview','projects','tracker','notes'])}
+ <nav aria-label="Main"><h2 class="caps">Workspace</h2>${links(['overview','projects','tracker','notes','customers'])}
  <h2 class="caps">Studio</h2>${links(['business','finance','links','activity'])}</nav>
  <div class="silk" aria-hidden="true"></div>
  <button class="user" aria-label="Workspace preferences" data-action="profile"><span class="avatar">${initials}</span><span>${esc(user.displayName||"Velita")}<small>Workspace account</small></span>${icon('settings',17)}</button>`
@@ -795,8 +800,9 @@ function finance(){
 }
 function render(){
  document.title=pages[route]+' · Velita'
- $main.innerHTML=({overview,projects,tracker,notes:notebook,business:tracker,finance,links:linksPage,activity})[route]()
+ $main.innerHTML=({overview,projects,tracker,notes:notebook,customers:customers.page,business:tracker,finance,links:linksPage,activity})[route]()
  document.body.classList.toggle('compact',compact)
+ if(route==='customers')customers.ready()
 }
 function navigate(page,f={},push=true){
  modal.close()
@@ -963,6 +969,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault()
  const form=e.target, {form:k,id}=form.dataset
  if(!ready)return
+ if(k==='customer'){customers.submit(form);return}
  if(k==='docs'){financeDocs.submit(form);return}
  const item=Object.fromEntries(new FormData(form))
  item.title=item.title.trim()
@@ -1139,7 +1146,10 @@ window.addEventListener('online',()=>localChanges!==savedChanges?flush():refresh
 window.addEventListener('focus',refreshWorkspace)
 document.addEventListener('visibilitychange',refreshWorkspace)
 setInterval(refreshWorkspace,store.cloud?30000:60000)
-refreshWorkspace()
+const customers=customersPage({esc,icon,heading,show,formButtons,notify,render,sidebar,modal,showing:()=>ready&&route==='customers'},customerStore,user.uid)
+window.addEventListener('focus',customers.refresh)
+setInterval(customers.refresh,30000)
+refreshWorkspace().then(customers.refresh)
 
 
 

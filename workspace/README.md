@@ -11,3 +11,24 @@ Import checklist reads task records from a private JSON file, skips duplicate ti
 Restore from download (assets/studio-restore.mjs) reads that file and adds its tasks, notes and expenses to the open workspace. The whole file is rejected if any record is invalid. Records already in the workspace are never changed or removed: exact copies are skipped, a task with the same title or an expense with the same number and description keeps its current version, and the dialog names those before anything is saved. Attached files, activity and preferences are not restored; the dialog lists the files to attach again.
 
 Old browser records remain at /workspace/archive/ under the original per-user storage key. They are separate from the current workspace.
+
+## Customers
+
+The Customers page (assets/customers.mjs, storage in assets/customers-store.mjs) holds the logins, demo websites and notes behind "Your demo" on velita.co. It saves each change straight to Firestore, apart from the workspace record, so a records download does not include customers.
+
+- velitaCustomers/{id} holds a customer's name, username and PIN. Only the studio account can read it.
+- velitaLogins/{hash} points a hashed username and PIN at a demo.
+- velitaDemos/{id} holds what the customer opens, with an uploaded page in site/page and their notes in notes.
+
+The rules are in assets/customer-rules.mjs. The page shows them with the signed-in account's own ID until the live rules allow customer logins. A 4-digit PIN can be guessed by someone who tries long enough, so keep private details out of demo sites.
+
+Uploaded pages are single HTML files under 900 KB. They run in a sandbox without access to velita.co, so they cannot use browser storage. A web address works only if that website allows being shown inside another page.
+
+Test the rules and the whole flow against a local Firestore emulator with Java 21 or later. Nothing reaches the live database:
+
+```
+cd workspace/tests/customers
+npm ci
+npx playwright install chromium
+npm test
+```
