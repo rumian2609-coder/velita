@@ -1,3 +1,5 @@
+import {maxFileSize,parseBackup,planRestore,nextExpenseId} from './studio-restore.mjs?v=1';
+
 export function mount(user,store,signOut){
 'use strict'
 // Keep attachment edits in a draft until the parent expense is saved.
@@ -593,7 +595,7 @@ const financeDocs=(()=>{
   const subscription=update(form)
   if(!form.reportValidity())return false
   const f=form.elements
-  const data={id:prev?.id||'expense-'+(expenses.length+1),title:item.title,type:item.type,date:item.date,
+  const data={id:prev?.id||nextExpenseId(expenses),title:item.title,type:item.type,date:item.date,
    amount:cents(f.amount.value),vat:cents(f.vat.value),vatRate:f.vatRate.value,
    currency:f.foreign.checked?f.currency.value:null,original:f.foreign.checked?minorUnits(f.original.value,f.currency.value):null,schedule:null,changes:[],...subscription,attachments:[]}
   if(draft.length)commit(form,draft,data)
@@ -851,7 +853,7 @@ async function leave(){
  try{await signOut()}catch{notify('Unable to sign out. Try again.')}
 }
 function importIntro(){
- return `<div class="empty"><p>Start with your Going Dutch checklist or add a new task.</p><button class="textlink" data-action="importList">Import checklist ${icon('right',15)}</button></div>`
+ return `<div class="empty"><p>Start with your Going Dutch checklist or add a new task.</p><button class="textlink" data-action="importList">Import checklist ${icon('right',15)}</button> <button class="textlink" data-action="restore">Restore a backup ${icon('right',15)}</button></div>`
 }
 function importList(){
  show('Import checklist',`<div class="about"><p>Choose your Velita checklist JSON file. Existing tasks, expenses and notes stay as they are.</p><label>Checklist file<input type="file" id="list-file" accept=".json,application/json"></label><p role="status" id="list-status"></p><div class="form-buttons"><button class="secondary" data-action="close">Cancel</button><button class="primary" id="list-import" disabled>Import tasks</button></div></div>`)
@@ -891,8 +893,54 @@ function importList(){
  }
 }
 
+const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`
+const planCount=plan=>[[plan.tasks,'task'],[plan.notes,'note'],[plan.expenses,'expense']].filter(([list])=>list.length).map(([list,word])=>plural(list.length,word)).join(', ')
+function restorePreview(plan){
+ const total=planCount(plan),names=list=>`<ul>${list.map(text=>`<li>${esc(text)}</li>`).join('')}</ul>`
+ return `<p><b>${total?`${total} ready to restore.`:'There is nothing new to restore from this file.'}</b></p>`
+  +(plan.same?`<p>${plural(plan.same,'record')} already in your workspace.</p>`:'')
+  +(plan.kept.length?`<p>${plural(plan.kept.length,'record')} changed since this backup. Your current version stays:</p>${names(plan.kept)}`:'')
+  +(plan.files.length?`<p>${plural(plan.files.length,'attached file')} not included in the backup. Attach again from your own copies:</p>${names(plan.files.map(f=>f.name+' · '+f.expense))}`:'')
+}
+function restore(){
+ show('Restore from download',`<div class="about"><p>Choose a Velita-workspace.json file made with Download records. Its tasks, notes and expenses are added to this workspace. Records already here are not changed.</p><label>Backup file<input type="file" id="backup-file" accept=".json,application/json"></label><div role="status" id="backup-status"></div><p class="hint">Attached files, activity and preferences are not restored.</p><div class="form-buttons"><button class="secondary" data-action="close">Cancel</button><button class="primary" id="backup-restore" disabled>Restore records</button></div></div>`)
+ const picker=$('#backup-file'),button=$('#backup-restore'),status=$('#backup-status')
+ let plan=null
+ picker.onchange=async()=>{
+  const file=picker.files[0]
+  plan=null
+  button.disabled=true
+  status.replaceChildren()
+  if(!file)return
+  let message
+  try{
+   if(file.size>maxFileSize)throw Object.assign(Error('This file is too large to be a records download.'),{code:'backup'})
+   const text=await file.text()
+   if(file!==picker.files[0])return
+   const next=planRestore(parseBackup(text,{phases,priorities}),{tasks,notes,expenses})
+   const merged=JSON.stringify({...JSON.parse(snapshot().data).data,tasks:[...tasks,...next.tasks],notes:[...notes,...next.notes],expenses:[...expenses,...next.expenses]})
+   // Same limit as a cloud save, with room for the activity entry.
+   if(store.cloud&&new TextEncoder().encode(merged).length>990000)throw Object.assign(Error('These records and the ones already here are too large to sync together. Nothing was restored.'),{code:'backup'})
+   plan=next
+   status.innerHTML=restorePreview(plan)
+   button.disabled=!planCount(plan)
+   return
+  }catch(err){message=err.code==='backup'?err.message:'Couldn’t read this file. Try choosing it again.'}
+  if(file===picker.files[0])status.innerHTML=`<p>${esc(message)}</p>`
+ }
+ button.onclick=()=>{
+  if(!plan||button.disabled)return
+  button.disabled=true
+  tasks.push(...plan.tasks)
+  notes.push(...plan.notes)
+  expenses.push(...plan.expenses)
+  log('Backup restored',planCount(plan))
+  modal.close();render();changed('Backup restored')
+ }
+}
+
 function storage(){
- show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="backup">${icon('notes',16)} Download records</button><p class="hint">The JSON export includes file names and labels. Download original files from their expenses.</p></div>`)
+ show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="backup">${icon('notes',16)} Download records</button> <button class="secondary" data-action="restore">${icon('reset',16)} Restore</button><p class="hint">The JSON export includes file names and labels, not the files themselves. Download original files from their expenses. Restoring brings back tasks, notes and expenses.</p></div>`)
 }
 function settings(){
  show('Workspace preferences',`<div class="about"><p>${esc(user.email||user.displayName||"Velita")}</p><p>Studio time follows Rotterdam.</p><label class="compact-toggle"><input type="checkbox" name="compact" ${compact?'checked':''}>Compact task rows</label>${hint}${arrow('storage','Workspace storage')}<div class="account-exit"><a href="https://www.velita.co/" rel="noreferrer">Back to Velita ${icon('out',14)}</a><button class="textlink" data-action="exit">Sign out ${icon('exit',16)}</button></div></div>`)
@@ -956,7 +1004,7 @@ document.addEventListener('click',e=>{
  if(!target)return
  const {action,value:v=''}=target.dataset
  const actions={
- go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,importList,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
+ go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,restore,importList,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
  addTerms:()=>editTask('',{title:'Draft terms and informational disclaimer',phase:'Legal & security',priority:'Critical',status:'To do'}),task:()=>editTask(v),check:()=>changeStatus(v),undo:()=>changeStatus(v,true),add:()=>editTask(),note:()=>editNote(v),expense:editExpense,
  status:()=>navigate('tracker',{status:v}),phase:()=>navigate('tracker',{phase:v}),critical:()=>navigate('tracker',{status:'Open',priority:'Critical'}),clear:()=>navigate(route)
  }
