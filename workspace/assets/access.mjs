@@ -54,7 +54,7 @@ function sheet(path){
  return new Promise((resolve,reject)=>{
   const link=document.createElement('link')
   link.rel='stylesheet'
-  link.href='/workspace/assets/'+path+'?v=1'
+  link.href='/workspace/assets/'+path+'?v=2'
   link.media='not all'
   link.onload=()=>resolve(link)
   link.onerror=()=>{link.remove();reject(new Error('Style unavailable'))}
