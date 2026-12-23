@@ -786,6 +786,7 @@ function activity(){
 }
 const euroFormat=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'})
 const euros=cents=>euroFormat.format(cents/100)
+const formatDay=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 function finance(){
  let add=`<button class="primary" data-action="expense">${icon('plus',17)}Add expense</button>`
  return heading('Finance','Paid expenses in euros · Renewals shown in the billing currency.',add)+`<div class="totals">${['Expenses','Subscriptions','VAT included'].map((name,i)=>`<div class="card"><small>${name}</small><h2>${expenses.length?euros(expenses.reduce((s,e)=>s+(i===2?e.vat:i===1&&e.type!=='Subscription'?0:e.amount),0)):'—'}</h2></div>`).join('')}</div>`+
@@ -843,6 +844,67 @@ function find(){
  show('Search workspace',`<label class="inline-search">${icon('search')}<input type="search" autofocus id="query" aria-label="Search workspace" placeholder="Tasks, notes or pages…"></label><div class="results">${searchResults('')}</div>`,'find')
 }
 
+const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`
+function olderSummary(plan){
+ const parts=[[plan.tasks,'task'],[plan.notes,'note'],[plan.expenses,'expense'],[plan.files,'attached file']].filter(([items])=>items.length).map(([items,word])=>plural(items.length,word))
+ return parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts.at(-1):parts[0]||''
+}
+function olderNotice(){
+ const box=$('#older-records'),plan=store.older&&!store.older.hidden?store.older.compare(allRecords()):null
+ box.hidden=!plan?.count
+ if(plan?.count)box.innerHTML=`<span>This browser has older records that aren’t in your synced workspace: ${olderSummary(plan)}.</span><button data-action="olderDownload">Download</button><button data-action="olderReview">Add to workspace</button><button data-action="olderHide">Hide</button>`
+}
+async function olderDownload(){
+ try{
+  const {name,blob,lost}=await store.older.download()
+  const a=document.createElement('a')
+  a.download=name
+  a.href=URL.createObjectURL(blob)
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  notify(lost?`Downloaded without ${plural(lost,'file')} this browser no longer has`:'Older records downloaded')
+ }catch{notify('Couldn’t read the older records. Try again.')}
+}
+async function olderHide(){
+ await store.older.hide()
+ olderNotice()
+ notify('Hidden. Find them again in Workspace storage.')
+}
+function olderReview(){
+ const plan=store.older.compare(allRecords())
+ const group=(name,items)=>items.length?`<h3>${name}</h3><ul>${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''
+ show('Add older records',`<div class="about"><p>These are saved only in this browser. They will be added next to your synced records, and nothing already synced will change.</p>
+ <div class="older-list">${group('Tasks',plan.tasks.map(t=>t.title))}${group('Notes',plan.notes.map(n=>n.title))}${group('Expenses',plan.expenses.map(e=>`${e.title} · ${formatDay(e.date)} · ${euros(e.amount)}`))}${group('Attached files',plan.files.map(f=>`${f.attachment.title} · for ${f.title}`))}</div>
+ ${plan.changed?`<p>${plural(plan.changed,'other record')} here ${plan.changed===1?'differs':'differ'} from the synced version. The synced version stays. Download to keep the older one too.</p>`:''}
+ <p role="alert" id="older-status"></p>
+ <div class="form-buttons"><button class="secondary" data-action="olderDownload">Download</button><button class="primary" id="older-add" data-action="olderAdd">Add to workspace</button></div></div>`)
+}
+async function olderAdd(){
+ const button=$('#older-add'),status=$('#older-status')
+ if(button.disabled)return
+ if(busy||reading||localChanges!==savedChanges){status.textContent='Wait for your other changes to save, then try again.';return}
+ button.disabled=busy=true
+ status.textContent='Adding…'
+ const start=localChanges
+ try{
+  const {record,added,lost}=await store.older.merge(count=>({type:'Older records added',name:plural(count,'record'),time:clock({day:'numeric',month:'short'})+' · '+time()}))
+  const missing=lost?`${plural(lost,'attached file')} could not be read from this browser.`:''
+  if(!added&&lost){status.textContent=missing;return}
+  store.older=null
+  olderNotice()
+  // An edit made meanwhile stays in this tab and goes through the usual conflict warning.
+  if(start===localChanges){updateFromServer(record);render()}
+  if(status.isConnected)modal.close()
+  if(missing)show('Older records added',`<div class="about"><p>${plural(added,'record')} added. ${missing}</p></div>`)
+  else notify(added?plural(added,'older record')+' added':'These records are already in your workspace')
+ }catch(err){
+  status.textContent=err.code==='size'?'Your workspace is too full to add these records. Nothing was changed. You can still download them.':err.code==='conflict'?'Your workspace changed on another device. Nothing was changed. Try again.':'Couldn’t add the records. Check your connection and try again.'
+ }finally{
+  button.disabled=busy=false
+  flush()
+ }
+}
+
 async function leave(){
  if(localChanges!==savedChanges||busy){
   show('Changes not saved',`<div class="about"><p>Wait for your changes to save before signing out. You can also download the unsaved records.</p><button class="secondary" data-action="backup">Download records</button></div>`)
@@ -892,7 +954,7 @@ function importList(){
 }
 
 function storage(){
- show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="backup">${icon('notes',16)} Download records</button><p class="hint">The JSON export includes file names and labels. Download original files from their expenses.</p></div>`)
+ show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="backup">${icon('notes',16)} Download records</button>${store.older?.compare(allRecords()).count?'<p>This browser also has older records that aren’t in your synced workspace.</p><button class="textlink" data-action="olderReview">See older records</button>':''}<p class="hint">The JSON export includes file names and labels. Download original files from their expenses.</p></div>`)
 }
 function settings(){
  show('Workspace preferences',`<div class="about"><p>${esc(user.email||user.displayName||"Velita")}</p><p>Studio time follows Rotterdam.</p><label class="compact-toggle"><input type="checkbox" name="compact" ${compact?'checked':''}>Compact task rows</label>${hint}${arrow('storage','Workspace storage')}<div class="account-exit"><a href="https://www.velita.co/" rel="noreferrer">Back to Velita ${icon('out',14)}</a><button class="textlink" data-action="exit">Sign out ${icon('exit',16)}</button></div></div>`)
@@ -956,7 +1018,7 @@ document.addEventListener('click',e=>{
  if(!target)return
  const {action,value:v=''}=target.dataset
  const actions={
- go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,importList,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
+ go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,importList,olderDownload,olderReview,olderAdd,olderHide,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
  addTerms:()=>editTask('',{title:'Draft terms and informational disclaimer',phase:'Legal & security',priority:'Critical',status:'To do'}),task:()=>editTask(v),check:()=>changeStatus(v),undo:()=>changeStatus(v,true),add:()=>editTask(),note:()=>editNote(v),expense:editExpense,
  status:()=>navigate('tracker',{status:v}),phase:()=>navigate('tracker',{phase:v}),critical:()=>navigate('tracker',{status:'Open',priority:'Critical'}),clear:()=>navigate(route)
  }
@@ -1051,6 +1113,7 @@ async function refreshWorkspace(){
    ready=true
    navigate(location.hash.slice(1),{},false)
   }else if(record)render()
+  olderNotice()
   saveBadge()
  }catch{
   if(!ready){$main.innerHTML='<button class="secondary" data-action="exit">Sign out</button>';$("#top").textContent="Velita"}

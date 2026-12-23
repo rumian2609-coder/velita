@@ -1,4 +1,5 @@
 
+import {compare,olderRecords} from './older-records.mjs?v=1'
 const cloudEnabled=true
 const fileSize=384*1024
 const files=data=>new Map((data?.expenses||[]).flatMap(e=>e.attachments.map(d=>[d.id,d.file.size])))
@@ -36,6 +37,19 @@ async function localStore(uid){
   cloud:false,
   async load(){return check(await read('records',uid)||empty())},
   async file(id){return read('attachments',key(id))},
+  // Remember what happened to this browser's records, so later edits in the account don't bring the notice back.
+  async settled(rev){
+   const mark=await read('records',[uid,'settled']).catch(()=>null)
+   return mark?.rev===rev?mark.state:null
+  },
+  settle(state,rev){
+   return new Promise(resolve=>{
+    const tx=db.transaction('records','readwrite')
+    tx.oncomplete=()=>resolve(true)
+    tx.onabort=()=>resolve(false)
+    tx.objectStore('records').put({rev,state},[uid,'settled'])
+   }).catch(()=>false)
+  },
   async save(data,rev,uploads){
    check({data,rev})
    return new Promise((resolve,reject)=>{
@@ -126,7 +140,13 @@ async function openStorage(app,uid){
    uploads.push([id,file])
   }
   await cloud.save(existing.data,0,uploads)
+  await local.settle('copied',existing.rev)
+  return cloud
  }
+ const state=await local.settled(existing.rev)
+ if(state==='copied')return cloud
+ if(compare(existing.data,remote.data).count)cloud.older=olderRecords(cloud,local,existing,state==='hidden')
+ else await local.settle('copied',existing.rev)
  return cloud
 }
 
