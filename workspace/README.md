@@ -8,4 +8,6 @@ Records use a separate namespace for each signed-in UID. The storage badge indic
 
 Import checklist reads task records from a private JSON file, skips duplicate titles and keeps existing notes and expenses. A records download contains metadata only. Download original files from their expense entries.
 
+Restore from download (assets/studio-restore.mjs) reads that file and adds its tasks, notes and expenses to the open workspace. The whole file is rejected if any record is invalid. Records already in the workspace are never changed or removed: exact copies are skipped, a task with the same title or an expense with the same number and description keeps its current version, and the dialog names those before anything is saved. Attached files, activity and preferences are not restored; the dialog lists the files to attach again.
+
 Old browser records remain at /workspace/archive/ under the original per-user storage key. They are separate from the current workspace.
