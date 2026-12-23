@@ -68,7 +68,7 @@ async function open(user){
  password.value=''
  try{
   const [studio,store,layout,finance]=await Promise.all([
-   import('./studio.mjs?v=3'),openStorage(app,user.uid),
+   import('./studio.mjs?v=4'),openStorage(app,user.uid),
    sheet('studio.css'),sheet('finance.css')
   ])
   if(auth.currentUser?.uid!==user.uid){location.reload();return}

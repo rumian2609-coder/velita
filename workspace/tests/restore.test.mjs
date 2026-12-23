@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseBackup, planRestore, nextExpenseId } from "../assets/studio-restore.mjs";
+import { createBackup, openBackup, attachFiles, parseBackup, planRestore, nextExpenseId } from "../assets/studio-restore.mjs";
 
 const choices = {
   phases: ["Business", "Product", "Legal & security"],
@@ -51,7 +51,7 @@ test("a download restores every task, note and expense into an empty workspace",
   assert.deepEqual(result.tasks, backup.data.tasks);
   assert.deepEqual(result.notes, backup.data.notes);
   assert.deepEqual(result.expenses, backup.data.expenses.map((expense) => ({ ...expense, attachments: [] })));
-  assert.deepEqual(result.files, [{ name: "hosting.pdf", expense: "Hosting" }]);
+  assert.deepEqual(result.attachments.map(({ name, expense }) => [name, expense.id]), [["hosting.pdf", "expense-2"]]);
   assert.equal(result.same, 0);
   assert.deepEqual(result.kept, []);
 });
@@ -60,7 +60,7 @@ test("restoring the same download twice adds nothing", () => {
   const backup = download();
   const restored = apply(empty(), plan(backup));
   const again = plan(backup, restored);
-  assert.deepEqual([again.tasks, again.notes, again.expenses, again.files, again.kept], [[], [], [], [], []]);
+  assert.deepEqual([again.tasks, again.notes, again.expenses, again.attachments, again.kept], [[], [], [], [], []]);
   assert.equal(again.same, 5);
 });
 
@@ -84,7 +84,7 @@ test("edited records keep their current version and are named", () => {
   assert.deepEqual(current, before, "planning must not touch existing records");
   assert.deepEqual(result.tasks, []);
   assert.deepEqual(result.expenses, []);
-  assert.deepEqual(result.files, []);
+  assert.deepEqual(result.attachments, []);
   assert.deepEqual(result.kept, ["Draft terms", "Hosting"]);
   assert.deepEqual(result.notes, backup.data.notes, "the older note is added next to the rewritten one");
 });
@@ -125,6 +125,8 @@ test("one invalid record refuses the whole file and says which", () => {
     [(d) => { d.expenses[0].currency = '"><b'; }, /Expense 1 .* currency/],
     [(d) => { d.expenses[0].schedule.count = 0; }, /Expense 1 .* schedule/],
     [(d) => { d.expenses[0].changes[0].date = "2026-01-01"; }, /Expense 1 .* price changes/],
+    [(d) => { d.expenses[0].attachments[0].file.name = "run.html"; }, /Expense 1 .* attachment/],
+    [(d) => { d.expenses[0].attachments[0].file.size = 20000001; }, /Expense 1 .* attachment/],
     [(d) => { delete d.expenses[1].attachments; }, /Expense 2 .* attachment/]
   ];
   for (const [damage, message] of cases) {
@@ -141,4 +143,63 @@ test("unknown fields are not carried into the workspace", () => {
   const result = plan(backup);
   assert.ok(!("html" in result.tasks[0]));
   assert.ok(!("extra" in result.expenses[1]));
+});
+
+const content = new Blob(["%PDF-1.7\n"]);
+async function restoreFrom(blob, current = empty()) {
+  const opened = await openBackup(blob);
+  return attachFiles(planRestore(parseBackup(opened.text, choices), current), opened.read);
+}
+
+test("a backup with files restores each file onto its expense", async () => {
+  const backup = download();
+  const { blob, count, missing } = await createBackup(JSON.stringify(backup), async () => content);
+  assert.equal(count, 1);
+  assert.deepEqual(missing, []);
+  const result = await restoreFrom(blob);
+  assert.deepEqual(result.tasks, backup.data.tasks);
+  assert.deepEqual(result.missing, []);
+  const [attachment] = result.expenses[0].attachments;
+  assert.equal(await attachment.file.text(), "%PDF-1.7\n");
+  assert.equal(attachment.file.name, "hosting.pdf");
+  assert.deepEqual([attachment.title, attachment.kind, attachment.link], ["hosting", "Invoice", "expense-2"]);
+  assert.match(attachment.id, /^doc-[a-f0-9-]{36}$/);
+  assert.notEqual(attachment.id, file.id, "a restored file must not reuse a stored file's ID");
+});
+
+test("a file follows its expense when the expense gets a new number", async () => {
+  const { blob } = await createBackup(JSON.stringify(download()), async () => content);
+  const current = empty();
+  current.expenses.push({ ...download().data.expenses[1], id: "expense-2", title: "Lamp" });
+  const [hosting] = (await restoreFrom(blob, current)).expenses;
+  assert.notEqual(hosting.id, "expense-2");
+  assert.equal(hosting.attachments[0].link, hosting.id);
+});
+
+test("files that cannot be read are reported on download and on restore", async () => {
+  const { blob, count, missing } = await createBackup(JSON.stringify(download()), async () => { throw Error("offline"); });
+  assert.equal(count, 0);
+  assert.deepEqual(missing, [{ name: "hosting.pdf", expense: "Hosting" }]);
+  const result = await restoreFrom(blob);
+  assert.deepEqual(result.missing, missing);
+  assert.deepEqual(result.expenses[0].attachments, []);
+});
+
+test("a records-only download still restores and lists its files", async () => {
+  const result = await restoreFrom(new Blob([JSON.stringify(download())]));
+  assert.equal(result.expenses.length, 2);
+  assert.deepEqual(result.missing, [{ name: "hosting.pdf", expense: "Hosting" }]);
+});
+
+test("damaged, truncated and unrelated ZIP files are refused", async () => {
+  const { blob } = await createBackup(JSON.stringify(download()), async () => content);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const at = Buffer.from(bytes).indexOf("%PDF-1.7");
+  const changed = bytes.slice();
+  changed[at] ^= 1;
+  await assert.rejects(restoreFrom(new Blob([changed])), { code: "backup" });
+  await assert.rejects(restoreFrom(blob.slice(0, blob.size - 30)), { code: "backup" });
+  await assert.rejects(restoreFrom(blob.slice(0, 200)), { code: "backup" });
+  const { writeArchive } = await import("../assets/studio-archive.mjs");
+  await assert.rejects(restoreFrom(await writeArchive([{ name: "a.txt", blob: content }])), { code: "backup" });
 });

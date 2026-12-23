@@ -1,4 +1,4 @@
-import {maxFileSize,parseBackup,planRestore,nextExpenseId} from './studio-restore.mjs?v=1';
+import {createBackup,openBackup,parseBackup,planRestore,attachFiles,nextExpenseId} from './studio-restore.mjs?v=2';
 
 export function mount(user,store,signOut){
 'use strict'
@@ -604,7 +604,7 @@ const financeDocs=(()=>{
   else expenses.unshift(data)
   return true
  }
- return {ledger,submit,expenseForm,saveExpense}
+ return {ledger,submit,expenseForm,saveExpense,originalFile:id=>storedFile(entry(id))}
 })()
 
 
@@ -895,30 +895,34 @@ function importList(){
 
 const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`
 const planCount=plan=>[[plan.tasks,'task'],[plan.notes,'note'],[plan.expenses,'expense']].filter(([list])=>list.length).map(([list,word])=>plural(list.length,word)).join(', ')
+const nameList=list=>`<ul>${list.map(text=>`<li>${esc(text)}</li>`).join('')}</ul>`
 function restorePreview(plan){
- const total=planCount(plan),names=list=>`<ul>${list.map(text=>`<li>${esc(text)}</li>`).join('')}</ul>`
- return `<p><b>${total?`${total} ready to restore.`:'There is nothing new to restore from this file.'}</b></p>`
+ const total=planCount(plan),fileCount=plan.attachments.length-plan.missing.length
+ return `<p><b>${total?`${total}${fileCount?` and ${plural(fileCount,'attached file')}`:''} ready to restore.`:'There is nothing new to restore from this file.'}</b></p>`
   +(plan.same?`<p>${plural(plan.same,'record')} already in your workspace.</p>`:'')
-  +(plan.kept.length?`<p>${plural(plan.kept.length,'record')} changed since this backup. Your current version stays:</p>${names(plan.kept)}`:'')
-  +(plan.files.length?`<p>${plural(plan.files.length,'attached file')} not included in the backup. Attach again from your own copies:</p>${names(plan.files.map(f=>f.name+' · '+f.expense))}`:'')
+  +(plan.kept.length?`<p>${plural(plan.kept.length,'record')} changed since this backup. Your current version stays:</p>${nameList(plan.kept)}`:'')
+  +(plan.missing.length?`<p>${plural(plan.missing.length,'attached file')} not included in the backup. Attach again from your own copies:</p>${nameList(plan.missing.map(f=>f.name+' · '+f.expense))}`:'')
 }
 function restore(){
- show('Restore from download',`<div class="about"><p>Choose a Velita-workspace.json file made with Download records. Its tasks, notes and expenses are added to this workspace. Records already here are not changed.</p><label>Backup file<input type="file" id="backup-file" accept=".json,application/json"></label><div role="status" id="backup-status"></div><p class="hint">Attached files, activity and preferences are not restored.</p><div class="form-buttons"><button class="secondary" data-action="close">Cancel</button><button class="primary" id="backup-restore" disabled>Restore records</button></div></div>`)
+ show('Restore a backup',`<div class="about"><p>Choose a Velita-backup.zip or Velita-workspace.json file. Its tasks, notes and expenses are added to this workspace, with their attached files if the backup has them. Records already here are not changed.</p><label>Backup file<input type="file" id="backup-file" accept=".zip,.json,application/zip,application/json"></label><div role="status" id="backup-status"></div><p class="hint">Activity and preferences are not restored.</p><div class="form-buttons"><button class="secondary" data-action="close">Cancel</button><button class="primary" id="backup-restore" disabled>Restore records</button></div></div>`)
  const picker=$('#backup-file'),button=$('#backup-restore'),status=$('#backup-status')
  let plan=null
  picker.onchange=async()=>{
   const file=picker.files[0]
+  const current=()=>file===picker.files[0]&&picker.isConnected&&modal.open
   plan=null
   button.disabled=true
   status.replaceChildren()
   if(!file)return
   let message
   try{
-   if(file.size>maxFileSize)throw Object.assign(Error('This file is too large to be a records download.'),{code:'backup'})
-   const text=await file.text()
-   if(file!==picker.files[0])return
-   const next=planRestore(parseBackup(text,{phases,priorities}),{tasks,notes,expenses})
-   const merged=JSON.stringify({...JSON.parse(snapshot().data).data,tasks:[...tasks,...next.tasks],notes:[...notes,...next.notes],expenses:[...expenses,...next.expenses]})
+   status.innerHTML='<p>Checking the backup…</p>'
+   const opened=await openBackup(file)
+   if(!current())return
+   const next=planRestore(parseBackup(opened.text,{phases,priorities}),{tasks,notes,expenses})
+   await attachFiles(next,async d=>current()?opened.read(d):null,(n,total)=>{if(current())status.innerHTML=`<p>Checking file ${n} of ${total}…</p>`})
+   if(!current())return
+   const merged=JSON.stringify({...allRecords(),tasks:[...tasks,...next.tasks],notes:[...notes,...next.notes],expenses:[...expenses,...next.expenses]},(key,value)=>value instanceof File?fileInfo(value):value)
    // Same limit as a cloud save, with room for the activity entry.
    if(store.cloud&&new TextEncoder().encode(merged).length>990000)throw Object.assign(Error('These records and the ones already here are too large to sync together. Nothing was restored.'),{code:'backup'})
    plan=next
@@ -926,7 +930,7 @@ function restore(){
    button.disabled=!planCount(plan)
    return
   }catch(err){message=err.code==='backup'?err.message:'Couldn’t read this file. Try choosing it again.'}
-  if(file===picker.files[0])status.innerHTML=`<p>${esc(message)}</p>`
+  if(current())status.innerHTML=`<p>${esc(message)}</p>`
  }
  button.onclick=()=>{
   if(!plan||button.disabled)return
@@ -940,7 +944,7 @@ function restore(){
 }
 
 function storage(){
- show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="backup">${icon('notes',16)} Download records</button> <button class="secondary" data-action="restore">${icon('reset',16)} Restore</button><p class="hint">The JSON export includes file names and labels, not the files themselves. Download original files from their expenses. Restoring brings back tasks, notes and expenses.</p></div>`)
+ show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="fullBackup">${icon('notes',16)} Download backup</button> <button class="secondary" data-action="restore">${icon('reset',16)} Restore</button><p class="hint">The backup is one ZIP file with your tasks, notes, expenses and attached files.</p><button class="textlink" data-action="backup">Download records only</button><p class="hint">Quicker and smaller. Includes file names and labels, not the files themselves.</p></div>`)
 }
 function settings(){
  show('Workspace preferences',`<div class="about"><p>${esc(user.email||user.displayName||"Velita")}</p><p>Studio time follows Rotterdam.</p><label class="compact-toggle"><input type="checkbox" name="compact" ${compact?'checked':''}>Compact task rows</label>${hint}${arrow('storage','Workspace storage')}<div class="account-exit"><a href="https://www.velita.co/" rel="noreferrer">Back to Velita ${icon('out',14)}</a><button class="textlink" data-action="exit">Sign out ${icon('exit',16)}</button></div></div>`)
@@ -1004,7 +1008,7 @@ document.addEventListener('click',e=>{
  if(!target)return
  const {action,value:v=''}=target.dataset
  const actions={
- go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,restore,importList,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
+ go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,fullBackup,restore,importList,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
  addTerms:()=>editTask('',{title:'Draft terms and informational disclaimer',phase:'Legal & security',priority:'Critical',status:'To do'}),task:()=>editTask(v),check:()=>changeStatus(v),undo:()=>changeStatus(v,true),add:()=>editTask(),note:()=>editNote(v),expense:editExpense,
  status:()=>navigate('tracker',{status:v}),phase:()=>navigate('tracker',{phase:v}),critical:()=>navigate('tracker',{status:'Open',priority:'Critical'}),clear:()=>navigate(route)
  }
@@ -1051,24 +1055,49 @@ function allRecords(){
  return {tasks,notes,expenses,compact,historyLog:historyLog.slice(0,200)}
 }
 const uploadCache=new Set()
+const fileInfo=file=>({name:file.name,size:file.size})
 function snapshot(){
  const records=allRecords()
  const uploads=[]
  const data=JSON.stringify({rev:version,data:records},function(key,value){
   if(key==='file'&&value instanceof File){
    if(!uploadCache.has(this.id))uploads.push([this.id,value])
-   return {name:value.name,size:value.size}
+   return fileInfo(value)
   }
   return value
  })
  return {data,uploads}
 }
-function backup(){
+function saveFile(blob,name){
  const a=document.createElement('a')
- a.download='Velita-workspace.json'
- a.href=URL.createObjectURL(new Blob([snapshot().data],{type:'application/json'}))
+ a.download=name
+ a.href=URL.createObjectURL(blob)
  a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+// Records only. Works without a connection, so it also covers unsaved changes.
+function backup(){
+ saveFile(new Blob([snapshot().data],{type:'application/json'}),'Velita-workspace.json')
+}
+async function fullBackup(){
+ show('Download backup',`<div class="about"><div role="status" id="backup-status"><p>Preparing your backup…</p></div><p class="hint">Keep this window open. Large files can take a few minutes.</p><div class="form-buttons"><button class="secondary" data-action="close">Cancel</button><button class="primary" id="backup-save" disabled>Save again</button></div></div>`)
+ const status=$('#backup-status'),button=$('#backup-save')
+ const current=()=>status.isConnected&&modal.open
+ try{
+  const {blob,count,missing}=await createBackup(snapshot().data,async d=>{
+   if(!current())throw Error('Cancelled')
+   return financeDocs.originalFile(d.id)
+  },(n,total)=>{if(current())status.innerHTML=`<p>Collecting file ${n} of ${total}…</p>`})
+  if(!current())return
+  const save=()=>saveFile(blob,'Velita-backup.zip')
+  status.innerHTML=`<p><b>Your backup is ready with your records and ${plural(count,'attached file')}.</b></p>`
+   +(missing.length?`<p>${plural(missing.length,'file')} could not be read and ${missing.length===1?'is':'are'} not in this backup. Check your connection and try again:</p>${nameList(missing.map(f=>f.name+' · '+f.expense))}`:'')
+  modal.querySelector('.hint').remove()
+  modal.querySelector('.form-buttons .secondary').textContent='Close'
+  button.onclick=save
+  button.disabled=false
+  save()
+ }catch(err){if(current())status.innerHTML=`<p>${esc(err.code==='backup'?err.message:'Couldn’t make the backup. Try again, or download records only.')}</p>`}
 }
 function updateFromServer(record){
  if(record.data){
