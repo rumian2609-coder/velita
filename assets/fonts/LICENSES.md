@@ -1,6 +1,6 @@
 # Local web fonts
 
-These unmodified Latin-subset WOFF2 files were supplied by the official Google Fonts CSS API. All font families below are licensed under the SIL Open Font License, Version 1.1. The complete license follows the notices and sources.
+Unless noted, these unmodified Latin-subset WOFF2 files were supplied by the official Google Fonts CSS API. All font families below are licensed under the SIL Open Font License, Version 1.1. The complete license follows the notices and sources.
 
 ## Copyright notices
 
@@ -24,6 +24,15 @@ Official license: https://github.com/google/fonts/blob/main/ofl/manrope/OFL.txt
 - File: `manrope-latin-variable.woff2`
 - Style: normal; CSS weight range: 400 600
 - Source: https://fonts.gstatic.com/s/manrope/v20/xn7gYHE41ni1AdIRggexSvfedN4.woff2
+
+### Hanken Grotesk
+
+Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+
+Official license: https://github.com/google/fonts/blob/main/ofl/hankengrotesk/OFL.txt, copied in `hankengrotesk-OFL.txt`
+
+- File: `hanken-grotesk-latin-variable.woff2`, made from the original variable font by keeping Latin characters and weights 400 to 700
+- Style: normal; CSS weight range: 400 700
 
 All entries may use `font-display: swap`. The original Google Fonts Latin subset coverage is:
 

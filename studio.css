@@ -27,7 +27,6 @@ p{font-size:var(--reading);line-height:1.55;letter-spacing:-.022em;font-weight:4
 .signature{font:400 clamp(2.85rem,4.2vw,5.8rem)/1.12 Signature,cursive;display:inline-block;padding-right:.09em;padding-top:.075em;letter-spacing:-.038em}
 #mast{position:fixed;inset:0 0 auto;z-index:20;transition:color .4s,transform .52s var(--ease);color:var(--paper);pointer-events:none}
 #mast::before{content:'';position:absolute;inset:0 0 -18%;opacity:0;background:linear-gradient(to bottom,#110804e0,transparent);transition:opacity .4s}
-#mast.down{transform:translateY(-128%)}
 #mast.onLight{color:var(--sepia)}
 #mast.onLight::before{background:linear-gradient(to bottom,#ffefdf,transparent)}
 #mast.away::before{opacity:1}

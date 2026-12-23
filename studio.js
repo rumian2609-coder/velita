@@ -24,7 +24,6 @@
   }
   function showMenu(open) {
     mast.classList.toggle('expanded',open);
-    mast.classList.remove('down');
     toggle.setAttribute('aria-expanded',String(open));
     toggle.querySelector('span').textContent=open?'Close':'Menu';
     menu.inert=!open;
@@ -34,7 +33,6 @@
   mast.addEventListener('click',e=>{if(e.target.closest('a') && !menu.inert) showMenu(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.inert){showMenu(false);toggle.focus()}});
   phone.addEventListener('change',()=>showMenu(false));
-  mast.addEventListener('focusin',()=>mast.classList.remove('down'));
 
   const copy=$('#copy'), message=copy.querySelector('span');
   let toast;
@@ -63,7 +61,7 @@
     },{rootMargin:'0px 0px -7% 0px'});
     $$('.reveal').forEach(block=>{block.classList.add('ready');observer.observe(block)});
   }
-  let reference=0,scrollPending=false,heroActive=true,velaActive=false;
+  let scrollPending=false,heroActive=true,velaActive=false;
   const paper=$('.paper'),closeup=$('.closeup');
   function layout(){
     scrollPending=false;
@@ -71,13 +69,6 @@
     const rects=sections.map(el=>el.getBoundingClientRect());
     const mark=mast.offsetHeight*.57;
     const active=rects.findIndex(r=>r.top<=h*.44&&r.bottom>h*.44);
-    if(Math.abs(pos-reference)>8){
-      if(menu.inert){
-        mast.classList.toggle('down',pos>reference && pos>mast.offsetHeight*1.35 && pos+h<document.body.scrollHeight-4 && !mast.matches(':has(:focus-visible)'));
-      }
-      reference=pos;
-    }
-    if(pos<10)mast.classList.remove('down');
     mast.classList.toggle('onLight',[0,2].some(i=>rects[i].top<=mark&&rects[i].bottom>mark));
     mast.classList.toggle('away',pos>60);
     links.forEach((link,i)=>{
@@ -161,7 +152,7 @@
     const dt=Math.min(.05,(now-previous)/1000);
     previous=now;
     let more=false;
-    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden])")){
+    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),.modern-on")){
       more=true;
       const f=1-Math.exp(-4.4*dt);
       mx+=(tx-mx)*f;my+=(ty-my)*f;
@@ -192,7 +183,7 @@
   fit();paint();spinState();layout();
 
   // Original quiet, slowly evolving four-chord loop. No audio until requested.
-  const sound=$('.sound'), soundText=$('.soundText');
+  const sound=$('.sound'), soundText=$('.soundText'), menuSound=$('.menuSound');
   let ac,bus,delay,loop,playing=false,beat=0;
   const chords=[[146.83,220,277.18,329.63,369.99],[123.47,185,220,293.66,369.99],[98,146.83,220,246.94,369.99],[110,164.81,220,277.18,329.63]];
   function voice(hz,start,length,gain,attack){
@@ -214,9 +205,11 @@
   }
   function setSound(on){
     clearInterval(loop);
-    playing=on;sound.setAttribute('aria-pressed',String(on));soundText.textContent=on?'Sound on':'Sound off';
+    playing=on;
+    for(const b of [sound,menuSound])b.setAttribute('aria-pressed',String(on));
+    soundText.textContent=menuSound.textContent=on?'Sound on':'Sound off';
     if(on){
-      ac.resume().catch(()=>{setSound(false);soundText.textContent='Unavailable'});
+      ac.resume().catch(()=>{setSound(false);soundText.textContent=menuSound.textContent='Unavailable'});
       bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(.38,ac.currentTime,.25);
       bar();loop=setInterval(bar,7600);
     }else if(ac){
@@ -235,7 +228,16 @@
         delay.connect(echo);echo.connect(delay);echo.connect(bus);
       }
       setSound(!playing);
-    }catch{soundText.textContent='Unavailable';sound.setAttribute('aria-label','Audio unavailable')}
+    }catch{soundText.textContent=menuSound.textContent='Unavailable';sound.setAttribute('aria-label','Audio unavailable')}
+  };
+  menuSound.onclick=()=>sound.click();
+  // Lets the sound carry over when the look changes. If the browser wants a tap first, it simply stays off.
+  window.velitaSound={
+    get on(){return playing},
+    set(on){
+      if(on!==playing)sound.click();
+      if(on)setTimeout(()=>{if(playing&&ac&&ac.state!=='running')setSound(false)},500);
+    }
   };
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){startFrame();tick()}
