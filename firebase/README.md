@@ -1,15 +1,15 @@
 # Firestore access rules
 
-`firestore.rules` is a proposed set of access rules for the workspace's synced records. It has not been compared with the rules that are live in the Firebase console, and nothing in this folder deploys it.
+`firestore.rules` is a copy of the rules that were live in the Firebase console on 23 December 2026, after the customer demo rules were added. The one difference is that the studio account's ID is replaced with `STUDIO_ACCOUNT_ID`, because this repository is public.
 
-Do not paste it over the live rules as it stands. It covers only the synced workspace records, so replacing the live rules with it would remove any others, such as the customer demo rules that the Customers page needs.
+Nothing in this folder deploys the rules, and the file does not update itself. After changing the rules in the console, copy them here and run the test. To go the other way, put the real account ID back in both places first, or the workspace will refuse its owner.
 
-The workspace stores everything in Firestore, under two paths:
+The workspace's synced records are stored in Firestore, under two paths that only the studio account can use:
 
 - `velitaStaff/{uid}` holds tasks, notes, expenses and history.
 - `velitaStaff/{uid}/attachments/{part}` holds uploaded files, split into pieces. Firebase Storage is not used.
 
-The rules let an account reach only the paths that carry its own UID. Any other account has the same access to its own separate space, but none to yours.
+The customer demo rules in the same file are described in `workspace/README.md` and tested in `workspace/tests/customers`.
 
 ## Run the test
 
