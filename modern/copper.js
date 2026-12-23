@@ -33,6 +33,8 @@ class Copper{
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.frame); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.vela,0); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     gl.depthFunc(gl.LEQUAL); this.ready=true; this.resize(); return true;
   }
+  // resolves once the graphics card has done everything it was given, without holding up the page
+  async done(){ const gl=this.gl, s=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0); gl.flush(); for(let i=0;i<300&&gl.getSyncParameter(s,gl.SYNC_STATUS)!==gl.SIGNALED;i++) await new Promise(r=>setTimeout(r,12)); gl.deleteSync(s); }
   weave(nu,nv){
     const gl=this.gl, at=new Float32Array((nu+1)*(nv+1)*2), tri=new Uint16Array(nu*nv*6); let n=0;
     for(let j=0;j<=nv;j++) for(let i=0;i<=nu;i++){ at[n++]=i/nu; at[n++]=j/nv; }

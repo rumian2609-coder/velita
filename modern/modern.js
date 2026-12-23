@@ -320,13 +320,13 @@ const picture=async src=>{ const b=await (await fetch(src)).blob(); if(window.cr
 const breath=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:200}):setTimeout(r,30));
 async function prepare(){
   C=new Copper(canvas); while(!C.start()) await rest(20);
-  const load=async n=>{ const pic=await picture(`media/${n[1]}.webp`); await breath(); C.page(n[0],pic); pic.close?.(); };
-  const art=()=>Promise.all([['site','house-page'],['drawing','drawing-page'],['phone','phone-page']].map(load));
+  const load=async n=>{ const pic=await picture(`media/${n[1]}.webp`); await breath(); C.page(n[0],pic); await C.done(); pic.close?.(); };
+  const art=async()=>{ for(const n of [['site','house-page'],['drawing','drawing-page'],['phone','phone-page']]) await load(n); };
   await art(); await breath(); paintTiles(); C.onrestored=async()=>{ while(!C.start()) await rest(20); await art(); paintTiles(); };
   // every shape is drawn once beforehand, so that nothing has to be worked out later, and timed
-  measure(); C.resize(); const px=new Uint8Array(4), test=(from,to,m)=>{ const a=performance.now(); C.draw({from,to,m,melt:m?.5:0,at:[0,0,0],size:1,turn:turned([0,0,0]),tilt:0,t:4,glow:.3,light:1,lake:1,pool:[0,-1,0,1],bounce:0,wake:[0,0,0],beads:m,jump,open:.5,wipe:.6}); C.gl.readPixels(0,0,1,1,C.gl.RGBA,C.gl.UNSIGNED_BYTE,px); return performance.now()-a; };
-  for(const [a,b,m] of [[0,0,0],[1,2,.1],[2,3,.9],[4,5,.4]]){ test(a,b,m); await breath(); }
-  for(;;){ const ms=Math.min(test(4,3,.5),test(4,3,.5)); prepare.ms=ms; if(ms<9||window.velitaAnyPace) break; if(C.sharp<=1){ if(ms>26) throw new Error('too slow to draw live'); break; } C.sharp=Math.max(1,Math.min(C.sharp,devicePixelRatio)*.75); C.resize(); await breath(); }
+  measure(); C.resize(); const px=new Uint8Array(4), look=(from,to,m)=>C.draw({from,to,m,melt:m?.5:0,at:[0,0,0],size:1,turn:turned([0,0,0]),tilt:0,t:4,glow:.3,light:1,lake:1,pool:[0,-1,0,1],bounce:0,wake:[0,0,0],beads:m,jump,open:.5,wipe:.6}), test=()=>{ const a=performance.now(); look(4,3,.5); C.gl.readPixels(0,0,1,1,C.gl.RGBA,C.gl.UNSIGNED_BYTE,px); return performance.now()-a; };
+  for(const a of [[0,0,0],[1,2,.1],[2,3,.9],[4,5,.4],[4,3,.5]]){ look(...a); await C.done(); await breath(); }
+  for(;;){ const ms=Math.min(test(),test()); prepare.ms=ms; if(ms<9||window.velitaAnyPace) break; if(C.sharp<=1){ if(ms>26) throw new Error('too slow to draw live'); break; } C.sharp=Math.max(1,Math.min(C.sharp,devicePixelRatio)*.75); C.resize(); await breath(); }
   live=true; canvas.addEventListener('webglcontextlost',()=>{ setTimeout(()=>{ if(!C.ready) pictures(); },4000); });
 }
 function pictures(){ live=false; document.body.classList.add('pics'); slots[1].style.visibility=''; for(const el of $$('.still')) el.src=el.dataset.src; words(); }
