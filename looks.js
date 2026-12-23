@@ -1,73 +1,66 @@
 /* Two looks. Classic is this page. Modern lives in /modern/ and is shown over it in a frame, so switching keeps your place.
-   A sheet of copper slides over the screen, the looks change places behind it, and it slides away.
-   The two talk through messages: Modern says when it is ready, awake or wants to switch, and is told to wake or sleep. */
+   The copper drop of Modern does the switching: it swells out of the switch until it fills the screen, the looks change places behind it, and it draws back.
+   The two talk through messages. To Modern: enter, go (the looks have changed places) and sleep. From Modern: ready, covered, classic and gone. */
 (() => {
   'use strict';
   const $=sel=>document.querySelector(sel);
-  const root=document.documentElement, frame=$('#modern'), over=$('#over'), sheet=$('#sheet'), button=$('#toModern');
+  const root=document.documentElement, frame=$('#modern'), over=$('#over'), button=$('#toModern'), looks=button.parentNode;
   const classic=[$('#mast'),$('#main'),$('#contact')];
   const parts=['home','work','demo','studio','contact'].map(id=>document.getElementById(id));
-  const calm=matchMedia('(prefers-reduced-motion: reduce)');
   const remember=look=>{try{localStorage.setItem('velita-look',look)}catch{}};
-  const tell=message=>frame.contentWindow.postMessage(message,location.origin);
+  const tell=(name,more)=>frame.contentWindow.postMessage({velita:name,...more},location.origin);
   const here=()=>{let at='home';for(const part of parts)if(part.getBoundingClientRect().top<=innerHeight*.45)at=part.id;return at};
+  const rest=ms=>new Promise(done=>setTimeout(done,ms));
   let look='classic',busy=false,when={};
 
-  // Modern is light, so it is fetched as soon as this page has nothing else to do. Its films wait until it is shown.
-  function load(){if(!frame.getAttribute('src'))frame.src='modern/?v=7015d673e6';sheet.classList.add('near')}
+  // Modern is light, so it is fetched as soon as this page has nothing else to do.
+  function load(){if(!frame.getAttribute('src'))frame.src='modern/?v=df3df8c3a5'}
   for(const type of ['pointerenter','touchstart','focus'])button.addEventListener(type,load,{passive:true});
   if(!navigator.connection?.saveData)addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback??setTimeout)(load),2500));
   const heard={},hear=name=>heard[name]??=new Promise(done=>{when[name]=done});
-  const within=(promise,ms)=>Promise.race([promise,new Promise((_,late)=>setTimeout(late,ms,Error('Modern did not load')))]);
-  const wait=n=>new Promise(done=>requestAnimationFrame(()=>n>1?wait(n-1).then(done):done()));
-
-  // The sheet only ever moves as a whole, which the graphics card does by itself, however busy the page is.
-  const slide=async(from,to,duration,easing)=>{
-    if(calm.matches)return;
-    sheet.classList.add('near');
-    const move=sheet.animate({transform:[`translateY(${from}%)`,`translateY(${to}%)`]},{duration,easing,fill:'forwards'});
-    await move.finished;
-    if(to)move.cancel();
-  };
-  const cover=from=>slide(from,0,460,'cubic-bezier(.55,0,.25,1)');
-  const uncover=to=>slide(0,to,600,'cubic-bezier(.6,0,.2,1)');
+  const next=name=>{heard[name]=null;return hear(name)};
+  const within=(promise,ms)=>Promise.race([promise,new Promise((_,late)=>setTimeout(late,ms,Error('Modern did not answer')))]);
+  const fade=async faint=>{over.classList.add('fades');over.getBoundingClientRect();over.classList.toggle('faint',faint);await rest(320);over.classList.remove('fades')};
+  // where the button is, inside Modern's frame
+  const spot=el=>{const b=el.getBoundingClientRect(),o=over.getBoundingClientRect();return{x:b.left+b.width/2-o.left,y:b.top+b.height/2-o.top}};
 
   async function toModern(first){
     if(busy||look==='modern')return;
-    busy=true;load();
-    const sound=!!window.velitaSound?.on,place=first?location.hash.slice(1):here(),covered=first?0:cover(100);
+    busy=true;load();button.setAttribute('aria-busy','true');
+    const sound=!!window.velitaSound?.on,place=first?location.hash.slice(1):here();
     try{
-      await within(Promise.all([hear('ready'),covered]),first?6000:9000);
+      const {plain}=await within(hear('ready'),first?6000:9000);
       if($('#mast').classList.contains('expanded'))$('#toggle').click();
-      over.classList.add('shown');
-      heard.awake=null;const awake=hear('awake');
-      tell({velita:'wake',at:parts.some(p=>p.id===place)?place:'home',sound,safe:parseFloat(getComputedStyle(sheet).scrollMarginBottom)||0});
-      await within(awake,4000);
+      over.classList.add('shown');over.classList.toggle('faint',!!plain&&!first);
+      const covered=next('covered');
+      tell('enter',{first:!!first,at:parts.some(p=>p.id===place)?place:'home',sound,safe:parseFloat(getComputedStyle(over).scrollMarginBottom)||0,...spot(button)});
+      await within(covered,5000);
+      if(plain&&!first)await fade(false);
       if(sound)window.velitaSound.set(false);
       look='modern';root.classList.add('modern-on');classic.forEach(el=>{el.inert=true});
-      remember('modern');if(!frame.inert)frame.focus();
-      if(!first){await wait(3);await uncover(-100)}
-    }catch{over.classList.remove('shown');tell({velita:'sleep'});if(!first){await covered;await uncover(100)}}
-    root.classList.remove('modern-first');busy=false;
+      remember('modern');tell('go');if(!frame.inert)frame.focus();
+    }catch{over.classList.remove('shown','faint');tell('sleep')}
+    root.classList.remove('modern-first');button.removeAttribute('aria-busy');busy=false;
   }
-  async function toClassic({at,sound}){
+  // Modern has already begun when it says so
+  async function toClassic({at,sound,plain}){
     if(busy||look==='classic')return;
-    busy=true;load();
-    await cover(-100);
-    look='classic';root.classList.remove('modern-on');classic.forEach(el=>{el.inert=false});
+    busy=true;const covered=next('covered'),gone=next('gone');
+    if(!plain)await within(covered,3000).catch(()=>{plain=true});
+    look='classic';root.classList.add('turning');root.classList.remove('modern-on');classic.forEach(el=>{el.inert=false});
     const part=document.getElementById(at);
     scrollTo({top:!part||at==='home'?0:part.getBoundingClientRect().top+scrollY,behavior:'instant'});
-    over.classList.remove('shown');tell({velita:'sleep'});if(sound)window.velitaSound?.set(true);
-    dispatchEvent(new Event('resize'));
-    remember('classic');button.focus({preventScroll:true});
-    if(!calm.matches){await wait(3);await uncover(100)}
-    busy=false;
+    dispatchEvent(new Event('resize'));if(sound)window.velitaSound?.set(true);
+    if(plain)await fade(true);
+    else{tell('go',spot(looks.firstElementChild));await within(gone,3000).catch(()=>{});looks.classList.add('caught');setTimeout(()=>looks.classList.remove('caught'),600)}
+    over.classList.remove('shown','faint');root.classList.remove('turning');tell('sleep');
+    remember('classic');button.focus({preventScroll:true});busy=false;
   }
   button.onclick=()=>toModern();
   addEventListener('message',e=>{
     if(e.origin!==location.origin||e.source!==frame.contentWindow||!e.data?.velita)return;
     if(e.data.velita==='classic')toClassic(e.data);
-    else{hear(e.data.velita);when[e.data.velita]()}
+    else{hear(e.data.velita);when[e.data.velita](e.data)}
   });
   if(root.classList.contains('modern-first'))toModern(true);
 })();

@@ -8,9 +8,10 @@
 <title>Velita, Modern look</title>
 <script>/* The homepage shows this page. Opened on its own, it goes to the homepage in this look. */
 if(parent===self){try{localStorage.setItem('velita-look','modern')}catch{}location.replace('../'+location.hash)}</script>
-<link rel="stylesheet" href="modern.css?v=0c75bab6c5">
+<link rel="stylesheet" href="modern.css?v=934c82aed9">
 </head>
 <body>
+<canvas id="gl" aria-hidden="true"></canvas>
 <a class="skip" href="#work">Skip to our work</a>
 <header id="mast">
   <a class="logo" href="#home" aria-label="Velita, back to top">Velita</a>
@@ -21,8 +22,8 @@ if(parent===self){try{localStorage.setItem('velita-look','modern')}catch{}locati
 
 <main id="main">
   <section id="home">
-    <div class="slot" id="slotHome"><div class="fit"><div class="pic drop"><img src="media/drop-1400.webp" alt=""><video data-big="drop-1400" data-small="drop-1400" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"></video></div></div></div>
-    <div class="txt">
+    <div class="slot" id="slotHome"><img class="still on" data-src="media/drop-1400.webp" alt=""></div>
+    <div class="txt words">
       <h1><span><i>Ideas,</i></span> <span><i>taking shape.</i></span></h1>
       <p>We design and build apps, websites and custom software in Rotterdam.</p>
       <div class="go"><button type="button" class="btn ask">Start a project</button><a class="btn line" href="#work">See our work</a></div>
@@ -31,30 +32,27 @@ if(parent===self){try{localStorage.setItem('velita-look','modern')}catch{}locati
 
   <section id="work" aria-labelledby="workT">
     <h2 class="sr" id="workT">What we make</h2>
-    <div class="tabs" role="tablist" aria-label="What we make">
+    <div class="tabs words" role="tablist" aria-label="What we make">
       <button type="button" role="tab" id="t0" aria-controls="p0" aria-selected="true">Websites</button>
       <button type="button" role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">Apps</button>
       <button type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Software</button>
     </div>
     <div class="slot" id="slotWork">
-      <div class="fit show on" id="s0"><div class="page">
-        <img src="media/drawing.webp" alt="" loading="lazy"><img id="house" src="media/house.webp" alt="" loading="lazy">
-        <svg viewBox="0 0 1588 1199" aria-hidden="true"><line id="edge"/><g id="knob"><circle r="42"/><path d="M-11 -11L-22 0L-11 11M11 -11L22 0L11 11"/></g></svg>
-        <input id="wipe" type="range" min="0" max="100" step="any" value="68" aria-label="Compare the drawing of the house with the finished picture">
-      </div></div>
-      <div class="fit show" id="s1"><div class="pic phone" id="turn" role="img" aria-label="Project Vela on a phone"><img src="media/phone-900.webp" alt="" loading="lazy"><video data-big="phone-900" data-small="phone-720" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"></video></div></div>
-      <div class="fit show" id="s2"><div id="tiles" role="group" aria-label="Website launch checklist"></div></div>
+      <img class="still on" data-src="media/house.webp" alt=""><img class="still" data-src="media/phone-900.webp" alt=""><img class="still" data-src="media/tiles.webp" alt="">
+      <input id="wipe" type="range" min="0" max="100" step="any" value="68" aria-label="Compare the drawing of the house with the finished picture">
+      <div id="turn" role="img" tabindex="0" aria-label="Project Vela on a phone. Arrow keys turn it." hidden></div>
+      <div id="tiles" role="group" aria-label="Website launch checklist" hidden></div>
     </div>
-    <div class="info">
+    <div class="info words">
       <div role="tabpanel" id="p0" aria-labelledby="t0"><p class="hint">Drag across the house to see the drawing</p><p>Portfolio sites, landing pages and websites for businesses, with optional monthly care.</p><div class="act"><button type="button" class="btn ask" data-kind="0">Plan a website</button><small>A concept site</small></div></div>
-      <div role="tabpanel" id="p1" aria-labelledby="t1" hidden><p class="hint">Drag to tilt the phone</p><p>Our own mobile apps, starting with Project Vela. We’re keeping the details under wraps for now.</p><div class="act"><a class="btn" href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer">Follow the studio</a><small>In development</small></div></div>
+      <div role="tabpanel" id="p1" aria-labelledby="t1" hidden><p class="hint">Drag to turn the phone</p><p>Our own mobile apps, starting with Project Vela. We’re keeping the details under wraps for now.</p><div class="act"><a class="btn" href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer">Follow the studio</a><small>In development</small></div></div>
       <div role="tabpanel" id="p2" aria-labelledby="t2" hidden><p class="hint">Tap a tile to tick it off</p><p>Private portals and dashboards, built around the way your team works.</p><div class="act"><button type="button" class="btn ask" data-kind="1">Discuss a tool</button><small>A working example</small></div></div>
     </div>
   </section>
 
 <section id="demo" aria-labelledby="demoT">
-  <div class="pic ring"><img src="media/ring-1680.webp" alt="" loading="lazy"><video data-big="ring-1680" data-small="ring-1400" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"></video></div>
-  <form id="login" novalidate>
+  <div class="slot" id="slotDemo"><img class="still on" data-src="media/ring-1680.webp" alt=""></div>
+  <form id="login" class="words" novalidate>
     <h2 id="demoT">Step inside</h2>
     <p>Your new website is ready. Come in with the username and PIN we gave you.</p>
     <label for="user">Username</label><input id="user" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -65,8 +63,8 @@ if(parent===self){try{localStorage.setItem('velita-look','modern')}catch{}locati
 </section>
 
 <section id="studio" aria-labelledby="studioT">
-  <div class="pic layers"><img src="media/layers-1200.webp" alt="" loading="lazy"><video data-big="layers-1200" data-small="layers-1200" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"></video></div>
-  <div class="txt">
+  <div class="slot" id="slotStudio"><img class="still on" data-src="media/layers-1200.webp" alt=""></div>
+  <div class="txt words">
     <h2 id="studioT">Independent by design</h2>
     <p>Velita is an independent digital studio in Rotterdam, founded by Rumian Ivanov. We publish our own apps and work directly with businesses on their websites and software.</p>
     <h3>Layer by layer</h3>
@@ -76,14 +74,14 @@ if(parent===self){try{localStorage.setItem('velita-look','modern')}catch{}locati
 </main>
 
 <footer id="contact" aria-labelledby="contactT">
-  <div class="pic lake"><picture><source media="(max-width:800px)" srcset="media/lake-1080.webp"><img src="media/lake-2048.webp" alt="" loading="lazy"></picture><video data-big="lake-2048" data-small="lake-1080" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"></video></div>
-  <div class="txt">
+  <img class="still" id="lakeStill" data-src="media/lake-2048.webp" alt="" style="object-fit:cover;object-position:71% 50%"><div class="slot" id="slotContact"></div>
+  <div class="txt words">
     <h2 id="contactT">Say hello</h2>
     <p class="mail"><a href="mailto:hello@velita.co">hello@velita.co</a></p>
     <div class="go"><button type="button" class="btn ask">Start a project</button><button type="button" class="btn line" id="copy">Copy address</button></div>
     <small>All projects are subject to approval.</small>
   </div>
-  <div class="last"><span>© Velita 2026</span><a href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="#home">Back to top</a></div>
+  <div class="last words"><span>© Velita 2026</span><a href="https://www.instagram.com/velita_apps/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="#home">Back to top</a></div>
 </footer>
 
 <nav id="dock" aria-label="Sections"><i aria-hidden="true"></i><a href="#work">Work</a><a href="#demo">Your demo</a><a href="#studio">Studio</a><a href="#contact">Contact</a></nav>
@@ -98,7 +96,7 @@ if(parent===self){try{localStorage.setItem('velita-look','modern')}catch{}locati
     <p id="briefMsg" role="status">You check it and send it from your own email app, or write directly to hello@velita.co. All projects are subject to approval.</p>
   </form>
 </dialog>
-<script src="../vela.js?v=e6c162aabc"></script>
-<script src="modern.js?v=f960b49786"></script>
+<script src="copper.js?v=01a2a8d887"></script>
+<script src="modern.js?v=d3b0ed148a"></script>
 </body>
 </html>

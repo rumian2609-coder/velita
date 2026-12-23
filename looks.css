@@ -24,7 +24,7 @@
 .ribbon .sheen img{transform:translateX(100%);animation:stay 9s 1.4s cubic-bezier(.45,0,.55,1) infinite;will-change:transform}
 @keyframes travel{0%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}
 @keyframes stay{0%{transform:translateX(100%)}65%,100%{transform:translateX(-100%)}}
-.modern-on #main *,.modern-on #main ::before,.modern-on #main ::after{animation-play-state:paused!important}
+:is(.modern-on,.turning) #main *,:is(.modern-on,.turning) #main ::before,:is(.modern-on,.turning) #main ::after{animation-play-state:paused!important}
 /* The next section slides over the opening like a sheet */
 .collection{border-radius:clamp(26px,3vw,48px) clamp(26px,3vw,48px) 0 0}
 .triptych .visual{border-radius:clamp(16px,1.5vw,26px)}
@@ -74,12 +74,14 @@
 @media(max-width:365px){.looks button{padding:0 .55rem}.signature{font-size:2.1rem}.tools{gap:.6rem}}
 @media(prefers-reduced-motion:reduce){.ribbon .sheen{display:none}}
 
-/* Modern, over the page, and the sheet of copper that hides the change. The sheet is taller than the screen, for its rounded ends. */
-#over{position:fixed;top:0;left:env(safe-area-inset-left);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:100%;background:#120604;z-index:40;visibility:hidden}
+/* Modern lies over the page. While the looks change it is see-through: only its copper shows (see looks.js). */
+#over{position:fixed;top:0;left:env(safe-area-inset-left);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:100%;z-index:40;visibility:hidden;scroll-margin-bottom:env(safe-area-inset-bottom)} /* looks.js reads the margin */
 #over.shown{visibility:visible}
-#modern{display:block;width:100%;height:100%;border:0}
-#sheet{position:fixed;z-index:60;inset:-16vh 0;display:none;pointer-events:none;transform:translateY(100%);will-change:transform;border-radius:50%/11%;border:solid #ffd9b5;border-width:3px 0;background:#7a2a0e url(assets/images/copper-sheet.jpg) center/cover;scroll-margin-bottom:env(safe-area-inset-bottom)} /* looks.js reads the margin */
-#sheet.near{display:block}
+#over.fades{transition:opacity .3s}#over.faint{opacity:0}
+#modern{display:block;width:100%;height:100%;border:0;color-scheme:dark} /* without the same scheme as the page in it, it can't be see-through */
 .modern-on,.modern-first{overflow:hidden;background:#120604}
 .modern-on body,.modern-first body{background:#120604}
 .modern-on :is(#mast,#main,#contact,.skip),.modern-first :is(#mast,#main,#contact,.skip){visibility:hidden}
+/* The drop leaves the switch, and comes back to it */
+#toModern[aria-busy=true]{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{opacity:.45}}
+.caught{animation:caught .55s cubic-bezier(.3,1.6,.5,1)}@keyframes caught{0%{transform:scale(1)}30%{transform:scale(1.09)}100%{transform:scale(1)}}
