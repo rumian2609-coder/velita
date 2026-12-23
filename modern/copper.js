@@ -148,7 +148,7 @@ vec3 tip(vec3 p){ p.yz=vec2(p.y*cos(uTilt)-p.z*sin(uTilt),p.y*sin(uTilt)+p.z*cos
 float chance(float n){ return fract(sin(n*127.1)*43758.5453); }
 `,
 metalV:`
-out vec3 vP,vN; out vec3 vSpot; flat out float vPart; out float vDrop;
+centroid out vec3 vP,vN,vSpot; flat out float vPart; out float vDrop;
 void main(){
   float i=float(gl_InstanceID), a=at.x*2.*PI, b=at.y*PI; vec3 dir=vec3(sin(b)*cos(a),sin(b)*sin(a),cos(b)), p,n; vPart=i; vSpot=vec3(0.); vDrop=1.;
   if(uBead>0.){ // beads that fly off while it changes, and fall back in
@@ -185,7 +185,7 @@ vec3 tone(vec3 c){ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,
 float grain(){ return (fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/255.; }
 `,
 metalF:`
-in vec3 vP,vN; in vec3 vSpot; flat in float vPart; in float vDrop; out vec4 frag;
+centroid in vec3 vP,vN,vSpot; flat in float vPart; in float vDrop; out vec4 frag;
 uniform float uTime,uM,uShown,uWipe,uDim,uLevel; uniform int uFrom,uTo,uPage,uMirror; uniform sampler2D uScreen,uOver;
 vec3 tint(int k){ return k==1?vec3(.75,.42,.28):k==2?vec3(.8,.44,.3):k==3?vec3(1.,.42,.22):k==5?(vPart<.5?vec3(.16,.07,.05):vPart<1.5?vec3(1.,.42,.2):vPart<2.5?vec3(1.,.9,.8):vPart<3.5?vec3(.62,.75,.95):vec3(1.,.55,.34)):vec3(1.,.5,.3); }
 float deep(int k){ return k==4||k==5?1.:0.; }
@@ -194,7 +194,11 @@ void main(){
   vec3 d=normalize(vP-vec3(0.,0.,5.)), n=normalize(vN); if(!gl_FrontFacing&&dot(n,d)>0.) n=-n; n=normalize(n-d*max(dot(n,d),0.));
   float dark=mix(deep(uFrom),deep(uTo),uM)*(1.-vDrop), thick=max(dot(n,-d),0.), fr=min(pow(1.-thick,4.),.7);
   vec3 low=mix(vec3(.0058,.0013,.0009),vec3(.0029,.0002,.0001),dark), high=mix(vec3(.105,.0123,.0040),vec3(.0659,.0059,.0010),dark);
-  vec3 light=room(reflect(d,n),low,high,uTime), mine=mix(mix(tint(uFrom),tint(uTo),uM),vec3(1.,.5,.3),vDrop);
+  vec3 light=vec3(0.), nx=dFdx(n), ny=dFdy(n);
+  if(dot(nx,nx)+dot(ny,ny)>.012){ // a sharp bend within one pixel: look at a few places of it, so that its shine doesn't break into dots
+    for(int i=0;i<8;i++){ float k=float(i)/7.-.5; light+=min(room(reflect(d,normalize(n+nx*k+ny*(fract(float(i)*.618)-.5))),low,high,uTime),vec3(1.8)); } light*=.125;
+  } else light=room(reflect(d,n),low,high,uTime);
+  vec3 mine=mix(mix(tint(uFrom),tint(uTo),uM),vec3(1.,.5,.3),vDrop);
   vec3 c=light*mix(mine,vec3(1.),fr)*(.85+.15*n.y)+vec3(1.1,.3,.07)*pow(1.-thick,1.6)*.13*vDrop; // light caught in the rim of the drop
   c=tone(c);
   if(uShown>0.&&vSpot.z>.5){ // what the website, the phone and the tiles show
@@ -242,7 +246,7 @@ layout(location=0) in vec2 at; uniform vec2 uLens; out vec3 vP; out vec2 vQ;
 void main(){
   float s=uLake.w, x=at.x*2.-1., near=4.3-uLake.z; x*=.3+.7*abs(x); // finest around the drop, and all the way to the viewer
   float v=at.y, z=v<.3?mix(near,1.4*s,v/.3):v<.7?mix(1.4*s,-1.6*s,(v-.3)/.4):-1.6*s-(v-.7)*(v-.7)/.09*(11.+3.*s);
-  vec2 w=vec2(uLake.x+x*(5.+max(0.,-z)*1.3),z);
+  vec2 w=vec2(uLake.x+x*((5.-z)/uLens.x+abs(uLake.x)+.6),z); // as wide as the screen at every distance
   vQ=(w-vec2(uLake.x,0.))/s; vP=vec3(w.x,uLake.y+water(vQ)*s,w.y+uLake.z);
   gl_Position=vec4(vP.xy*uLens,((5.-vP.z)*40.05-4.)/39.95,5.-vP.z);
 }`,

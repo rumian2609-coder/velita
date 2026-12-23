@@ -14,7 +14,7 @@
   let look='classic',busy=false,when={};
 
   // Modern is light, so it is fetched as soon as this page has nothing else to do.
-  function load(){if(!frame.getAttribute('src'))frame.src='modern/?v=e941159d6a'}
+  function load(){if(!frame.getAttribute('src'))frame.src='modern/?v=0ff7152b4c'}
   for(const type of ['pointerenter','touchstart','focus'])button.addEventListener(type,load,{passive:true});
   if(!navigator.connection?.saveData)addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback??setTimeout)(load),2500));
   const heard={},hear=name=>heard[name]??=new Promise(done=>{when[name]=done});

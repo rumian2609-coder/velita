@@ -39,7 +39,8 @@ const blend=(a,b,m,e,round=1)=>{ // somewhere between two places and shapes
 };
 const still=o=>({...o,shape:o.m<.2?o.from:o.m>.8?o.to:DROP}); // a place to leave from
 // takes the copper from where it is to somewhere else, in its own time
-function fly(to,time,{fade=ease,done}={}){ return new Promise(r=>{ flight={from:still(now3||poseAt(Math.round(q))),to,t:0,time,fade,done:()=>{done?.();r()}}; }); }
+// (hold: it stays there until it is sent somewhere else)
+function fly(to,time,{fade=ease,hold,done}={}){ return new Promise(r=>{ flight={from:still(now3||poseAt(Math.round(q))),to,t:0,time,fade,hold,done:()=>{done?.();r()}}; }); }
 
 function turned([yaw,pit,rol]){ const [cy,sy,cx,sx,cz,sz]=[Math.cos(yaw),Math.sin(yaw),Math.cos(pit),Math.sin(pit),Math.cos(rol),Math.sin(rol)];
   return [cy*cz+sy*sx*sz,-cy*sz+sy*sx*cz,sy*cx, cx*sz,cx*cz,-sx, -sy*cz+cy*sx*sz,sy*sz+cy*sx*cz,cy*cx]; }
@@ -87,11 +88,11 @@ function step(dt){
   R=turned(turn); const size=o.size*(1+.04*press)*(1+4.2*dive**3), y=o.y+bob*o.size;
   o.at=[o.x,y,0]; o.real=size;
   wake.on=mix(wake.on,wake.to,soon(3,dt)); wake.to*=Math.exp(-dt*.9);
-  let pool=null; if(o.pool&&o.lake>.004){ const l=o.pool, level=l.y-1.42*l.size-(1-o.lake)*1.3; pool=[l.x,level,0,l.size]; reach(pool,dt); }
+  let pool=null; if(o.pool&&o.lake>.004){ const l=o.pool, level=Math.min(l.y-1.42*l.size,-.42)-(1-o.lake)*1.3; pool=[l.x,level,0,l.size]; reach(pool,dt); }
   C.draw({from:o.from,to:o.to,m:o.m,melt:3.2*o.m*(1-o.m),at:o.at,size,turn:R,tilt:o.tilt,t:clock,glow:o.glow,light:o.light,lake:o.lake,pool,bounce:Math.max(0,-Math.sin(clock*1.35-.5))**3*o.lake,wake:[wake.x,wake.z,wake.on],
     beads:calm.matches?0:Math.sin(Math.PI*o.m)*(1-o.calm)*.98,press,calm:o.calm,poke:[...poke.at,poke.w],pokeT:poke.t,jump,open:.5-.5*Math.cos(clock*.9),wipe,clear:crossing});
   if(tab===2&&Math.abs(q-1)<.02&&change===1&&!flight) placeTiles(o);
-  if(flight&&flight.t>=1){ const f=flight; flight=null; f.done(); }
+  if(flight?.t>=1&&!flight.there){ const f=flight; f.there=true; if(!f.hold) flight=null; f.done(); }
 }
 // the words leave first, and come back once the copper has nearly taken its shape
 const seen=WORDS.map(()=>-1); let veil=0; // veil: 1 hides all words
@@ -286,15 +287,15 @@ async function comeIn(e){
   if(plain){ step(0); tell('covered'); return; }
   if(e.first){ now3={...dot({x:W/2,y:H/2}),size:.02,x:poseAt(i).x,y:poseAt(i).y,from:0,to:0,m:0}; step(0); tell('covered'); arrive(i,1.3); return; }
   crossing=true; root.classList.add('glass','flood'); veil=1; now3={...dot(e),from:0,to:0,m:0}; stir(1);
-  await fly(flood,.62,{fade:k=>k*k*(1.6-.6*k)}); const go=went(); tell('covered'); await go;
+  await fly(flood,.62,{fade:k=>k*k*(1.6-.6*k),hold:true}); const go=went(); tell('covered'); await go;
   crossing=false; root.classList.remove('glass'); setTimeout(()=>root.classList.remove('flood'),420); arrive(i,1.15);
 }
 async function goOut(){
   if(leaving) return; leaving=true; const at=here, sound=sounding; tell('classic',{at,sound,plain:!live||calm.matches});
   if(live&&!calm.matches){
-    const left=Math.round(q); flight=null; stir(1); root.classList.add('flood'); const f=fly(flood,.68); Object.assign(flight,{part:-1,left,was:Math.max(0,seen[left]),shape:k=>ramp(0,.62,k)}); await f; veil=1;
+    const left=Math.round(q); flight=null; stir(1); root.classList.add('flood'); const f=fly(flood,.68,{hold:true}); Object.assign(flight,{part:-1,left,was:Math.max(0,seen[left]),shape:k=>ramp(0,.62,k)}); await f; veil=1;
     const go=went(); tell('covered'); const to=await go; crossing=true; root.classList.add('glass'); if(sounding) setSound(false);
-    await fly(()=>dot(to),.8,{fade:k=>1-(1-k)*(1-k)*(1.6-.6*(1-k))}); C.gl.clearColor(0,0,0,0); C.gl.clear(C.gl.COLOR_BUFFER_BIT); tell('gone');
+    await fly(()=>dot(to),.8,{fade:k=>1-(1-k)*(1-k)*(1.6-.6*(1-k)),hold:true}); C.gl.clearColor(0,0,0,0); C.gl.clear(C.gl.COLOR_BUFFER_BIT); tell('gone');
   }
 }
 let leaving=false;
