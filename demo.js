@@ -2,17 +2,17 @@
  'use strict';
  const q=s=>document.querySelector(s);
  const calm=matchMedia('(prefers-reduced-motion: reduce)');
- // The customer list is in demos/customers.js. The PIN is a courtesy, not a security check.
- const demos=window.velitaDemos||{};
+ // Logins, demo websites and notes are kept in Firebase. Rumi adds them on the workspace's Customers page.
+ let loaded;
+ const remote=()=>loaded??=import('./demo-store.mjs?v=1').catch(err=>{loaded=null;throw err});
  const store={
   get(k,d){try{return JSON.parse(localStorage.getItem('velita-demo-'+k))??d}catch{return d}},
   set(k,v){try{localStorage.setItem('velita-demo-'+k,JSON.stringify(v))}catch{}}
  };
- let open=store.get('open',null);
- if(!Object.hasOwn(demos,open))open=null;
- // Each customer has their own notes on this browser.
+ let open=null,saved=store.get('login',null);
+ // Each customer has their own list of sent notes on this browser.
  let notes=[];
- function loadNotes(){const kept=store.get('notes-'+open,[]);notes=Array.isArray(kept)?kept:[]}
+ function loadNotes(){const kept=store.get('notes-'+open.id,[]);notes=Array.isArray(kept)?kept:[]}
 
  // Entry
  const form=q('#demoForm'),user=q('#demoUser'),pin=q('#demoPin'),error=q('#demoError'),start=q('#demoStart');
@@ -28,14 +28,25 @@
  }
  user.oninput=()=>problem('');
  pin.oninput=()=>{pin.value=pin.value.replace(/\D/g,'');problem('')};
- form.onsubmit=e=>{
-  e.preventDefault();
+ const submit=form.querySelector('.solid'),submitText=submit.innerHTML;
+ const offline='We couldn’t check your login. Check your connection and try again.',paused='This demo is closed for now. Write to hello@velita.co and we’ll help.';
+ form.onsubmit=async e=>{
+  e.preventDefault();if(submit.disabled||busy)return;
   const name=user.value.trim().toLowerCase();
   if(!name)return problem('Enter the username we gave you.',user);
   if(pin.value.length<4)return problem('Enter all 4 numbers of your PIN.',pin);
-  if(!Object.hasOwn(demos,name)||demos[name].pin!==pin.value)return problem('That username and PIN don’t match. Check them and try again.');
-  open=name;store.set('open',open);pin.value='';enter();
+  submit.disabled=true;submit.textContent='Checking…';
+  try{
+   const {loginKey,openDemo,markOpened}=await remote(),key=await loginKey(name,pin.value),demo=await openDemo(key);
+   if(!demo)return problem('That username and PIN don’t match. Check them and try again.');
+   if(!hasPage(demo))return problem('Your demo isn’t ready yet. We’ll let you know when it is.',user);
+   open=demo;saved=key;store.set('login',key);pin.value='';
+   markOpened(demo.id).catch(()=>{});
+   enter();
+  }catch(err){problem(err.code==='paused'?paused:offline)}
+  finally{submit.disabled=false;submit.innerHTML=submitText}
  };
+ const hasPage=demo=>demo.type==='file'?!!demo.html:/^https:\/\//.test(demo.url||'');
  // Logging in walks through the arches, into the light and out onto the demo.
  const section=q('#demo'),hall=q('.hall'),walk=q('#walk'),white=q('#whiteout'),wide=matchMedia('(min-width: 951px)');
  const wait=ms=>new Promise(done=>setTimeout(done,ms));
@@ -72,14 +83,24 @@
  // Views. The hash keeps the browser's Back button working.
  const viewer=q('#viewer'),page=[q('#mast'),q('#main'),q('#contact')];
  let current='';
- function frame(){const f=q('#demoFrame'),src=demos[open].page;if(f.getAttribute('src')!==src)f.src=src}
+ // An uploaded website runs in a sandbox, apart from velita.co.
+ let framed=null;
+ function frame(){
+  if(framed===open)return;
+  framed=open;
+  const f=document.createElement('iframe'),file=open.type==='file';
+  f.id='demoFrame';f.title='Your demo website';
+  f.sandbox='allow-scripts allow-forms allow-popups'+(file?'':' allow-same-origin allow-popups-to-escape-sandbox');
+  f.src=file?URL.createObjectURL(new Blob([open.html],{type:'text/html;charset=utf-8'})):open.url;
+  q('#demoFrame').replaceWith(f);
+ }
  function go(name){show(name);if(location.hash!=='#'+name)location.hash=name}
  function show(name){
   if(name==='preview'&&!open){askLogin(false);name='demo';q('#demo').scrollIntoView();}
   const was=current;current=name==='preview'?name:'';
   viewer.hidden=current!=='preview';
   page.forEach(el=>el.inert=!!current);
-  if(current==='preview'){frame();q('#demoName').textContent='Demo for '+demos[open].name;loadNotes();text.value=store.get('unsaved-'+open,'');drawNotes();if(was!==current)q('#grip').focus({preventScroll:true})}
+  if(current==='preview'){frame();q('#demoName').textContent='Demo for '+open.name;loadNotes();text.value=store.get('unsaved-'+open.id,'');drawNotes();if(was!==current)q('#grip').focus({preventScroll:true})}
   dispatchEvent(new Event('resize'));
  }
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -135,24 +156,41 @@
  const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
  const names={Change:'Change this',Like:'I like this',Question:'Question'};
  const label=n=>names[n.tag]+' · '+when.format(n.at);
- function save(){store.set('notes-'+open,notes);drawNotes()}
+ function save(){store.set('notes-'+open.id,notes);drawNotes()}
  function drawNotes(){
   q('#notesBtn span').textContent=notes.length?'Notes '+notes.length:'Notes';
   q('#noteList').replaceChildren(...notes.map(n=>{
    const li=el('li','',n.text),row=el('div'),del=el('button','textbtn','Delete');
    del.type='button';del.setAttribute('aria-label','Delete note: '+n.text);
-   del.onclick=()=>{notes=notes.filter(o=>o!==n);save();q('#noteStatus').textContent='Note deleted.';text.focus()};
+   del.onclick=async()=>{
+    del.disabled=true;
+    try{await (await remote()).deleteNote(open.id,n.id)}catch{del.disabled=false;q('#noteStatus').textContent='Not deleted. Check your connection and try again.';return}
+    notes=notes.filter(o=>o!==n);save();q('#noteStatus').textContent='Note deleted.';text.focus();
+   };
    row.append(el('span','',label(n)),del);li.append(row);return li;
   }));
  }
- text.oninput=()=>store.set('unsaved-'+open,text.value);
- q('#noteForm').onsubmit=e=>{
-  e.preventDefault();const value=text.value.trim();
-  if(!value){q('#noteStatus').textContent='Write your note first.';text.focus();return}
-  notes=[{id:Date.now(),tag:q('[name=tag]:checked').value,text:value,at:Date.now()},...notes];
-  text.value='';store.set('unsaved-'+open,'');save();
-  q('#noteStatus').textContent='Saved in this browser. Velita can’t see it yet.';
+ text.oninput=()=>store.set('unsaved-'+open.id,text.value);
+ const send=q('#noteForm .solid');
+ q('#noteForm').onsubmit=async e=>{
+  e.preventDefault();if(send.disabled)return;
+  const value=text.value.trim(),tag=q('[name=tag]:checked').value,status=q('#noteStatus');
+  if(!value){status.textContent='Write your note first.';text.focus();return}
+  send.disabled=true;status.textContent='Sending…';
+  try{
+   const id=await (await remote()).sendNote(open.id,{tag,text:value});
+   notes=[{id,tag,text:value,at:Date.now()},...notes];
+   if(text.value.trim()===value){text.value='';store.set('unsaved-'+open.id,'')}
+   save();status.textContent='Sent to Velita.';
+  }catch(err){status.textContent=err.code==='permission-denied'?'This demo is closed for now, so your note was not sent.':'Not sent. Check your connection and try again.'}
+  finally{send.disabled=false}
  };
 
- if(location.hash==='#preview')show('preview');
+ // Reopening the page returns to the demo that was open.
+ async function reopen(){
+  white.classList.add('on');
+  try{const demo=saved&&await (await remote()).openDemo(saved);if(demo&&hasPage(demo))open=demo}catch{}
+  show('preview');white.classList.remove('on');
+ }
+ if(location.hash==='#preview')reopen();
 })();

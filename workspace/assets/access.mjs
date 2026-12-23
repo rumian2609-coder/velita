@@ -1,6 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js'
 import { getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js'
 import { openStorage } from './studio-store.mjs?v=2'
+import { openCustomers } from './customers-store.mjs?v=1'
 
 const firebaseConfig = {
         apiKey: "AIzaSyA90LSnCB1a7THq7Ze_BVQElGwvD6R-dhY",
@@ -67,9 +68,9 @@ async function open(user){
  state('Opening your workspace…',true)
  password.value=''
  try{
-  const [studio,store,layout,finance]=await Promise.all([
-   import('./studio.mjs?v=3'),openStorage(app,user.uid),
-   sheet('studio.css'),sheet('finance.css')
+  const [studio,store,customers,layout,finance,people]=await Promise.all([
+   import('./studio.mjs?v=4'),openStorage(app,user.uid),openCustomers(app),
+   sheet('studio.css'),sheet('finance.css'),sheet('customers.css')
   ])
   if(auth.currentUser?.uid!==user.uid){location.reload();return}
   mounted=user.uid
@@ -77,8 +78,8 @@ async function open(user){
   document.querySelector('link[href*="entrance.css"]').remove()
   document.body.replaceChildren(root)
   document.querySelector('meta[name=theme-color]').content='#21110c'
-  layout.media=finance.media='all'
-  studio.mount(user,store,()=>signOut(auth))
+  layout.media=finance.media=people.media='all'
+  studio.mount(user,store,()=>signOut(auth),customers)
  }catch(err){
   if(mounted){
    document.body.innerHTML='<main><h1>Velita</h1><p>Unable to load this workspace. <a href="/workspace/">Try again</a></p></main>'
