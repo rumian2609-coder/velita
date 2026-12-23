@@ -5,32 +5,25 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), mix=(a,b,k)=>a+(b-a)*k, ease=k=>k*k*(3-2*k), ramp=(a,b,x)=>ease(clamp((x-a)/(b-a)));
 const PARTS=['home','work','demo','studio','contact'].map(id=>document.getElementById(id));
 
-/* ---------- live screens for the website, the phone and the tiles ---------- */
+/* ---------- what the website, the phone and the tiles show ---------- */
 const tasks=[['Approve homepage',1],['Check mobile layout',1],['Test enquiry form',0],['Connect domain',0],['Publish website',0]];
-const FINE=innerWidth>800?1.6:1.25; // how much finer than their layout the screens are painted
-const screens=[[1240,790],[540,1145],[1240,818]].map(([w,h])=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=w*FINE;c.height=h*FINE;x.scale(FINE,FINE);return{c,x,w,h,dirty:true,at:-1}});
-const threads=document.createElement('canvas'); threads.width=threads.height=500*FINE;
-const house=new Image(), sketch=new Image();
-house.onload=sketch.onload=()=>{screens[0].dirty=true}; house.src='../assets/images/duinhuis.svg?v=2'; sketch.src='../assets/images/duinhuis-drawing.svg?v=2';
+const FINE=innerWidth>800?1.6:1.25; // how much finer than their layout they are painted
+const house=new Image(), sketch=new Image(); house.src='../assets/images/duinhuis.svg?v=2'; sketch.src='../assets/images/duinhuis-drawing.svg?v=2';
 let wipe=1;
-const paint=[()=>{
-  const {x,w:W,h:H}=screens[0], y=106, h=W*394/800;
+function site(x,W,H,picture){
   x.fillStyle='#f6f0e4'; x.fillRect(0,0,W,H); x.fillStyle='#1f2c2a'; x.textAlign='left'; x.font='700 48px Hanken'; x.fillText('kade.',44,70);
   x.font='500 25px Hanken'; x.textAlign='right'; x.fillText('Projects     Practice     Contact',W-44,67);
-  if(house.naturalWidth) x.drawImage(house,0,y,W,h);
-  if(sketch.naturalWidth){ x.save(); x.beginPath(); x.rect(W*wipe,y,W,h); x.clip(); x.drawImage(sketch,0,y,W,h); x.restore(); }
-  if(wipe<.995){ x.fillStyle='#fff'; x.fillRect(W*wipe-3,y,6,h); x.beginPath(); x.arc(W*wipe,y+h/2,34,0,7); x.fill(); x.strokeStyle='#1f2c2a'; x.lineWidth=5; x.lineCap='round'; x.beginPath();
-    for(const d of[-1,1]){ x.moveTo(W*wipe+d*8,y+h/2-9); x.lineTo(W*wipe+d*17,y+h/2); x.lineTo(W*wipe+d*8,y+h/2+9); } x.stroke(); }
-  x.fillStyle='#1f2c2a'; x.textAlign='left'; x.font='400 50px Instr'; x.fillText('Duinhuis',44,765); x.textAlign='right'; x.font='500 25px Hanken'; x.fillText('Ouddorp, NL',W-44,762);
-},t=>{
-  const {x,w:W,h:H}=screens[1], g=x.createRadialGradient(W/2,H*.42,20,W/2,H*.42,H*.6);
+  if(picture.naturalWidth) x.drawImage(picture,0,106,W,W*394/800);
+  x.textAlign='left'; x.font='400 50px Instr'; x.fillText('Duinhuis',44,765); x.textAlign='right'; x.font='500 25px Hanken'; x.fillText('Ouddorp, NL',W-44,762);
+}
+// Each is painted once and handed to the graphics card. The handle over the house and Vela's threads are drawn there (see copper.js).
+const screens=[[1240,790,(x,W,H)=>site(x,W,H,house)],[1240,790,(x,W,H)=>site(x,W,H,sketch)],[540,1145,(x,W,H)=>{
+  const g=x.createRadialGradient(W/2,H*.42,20,W/2,H*.42,H*.6);
   g.addColorStop(0,'#4a1407'); g.addColorStop(1,'#0c0302'); x.fillStyle=g; x.fillRect(0,0,W,H);
-  drawVela(threads.getContext('2d'),threads.width,t*.45,.5+.2*Math.sin(t*.3),t*.16,t*.08,70);
-  x.globalCompositeOperation='lighter'; x.drawImage(threads,20,230,500,500); x.globalCompositeOperation='source-over';
   x.fillStyle='#000'; x.beginPath(); x.roundRect(W/2-70,28,140,38,19); x.fill();
   x.fillStyle='#ffe9d6'; x.textAlign='center'; x.font='400 112px Instr'; x.fillText('Vela',W/2,890); x.font='500 30px Hanken'; x.fillText('In development',W/2,944); x.fillRect(W/2-90,H-34,180,7);
-},()=>{
-  const {x}=screens[2], w=screens[2].w/3, h=screens[2].h/2, done=tasks.filter(t=>t[1]).length; x.textAlign='left';
+}],[1240,818,(x,W,H)=>{
+  const w=W/3, h=H/2, done=tasks.filter(t=>t[1]).length; x.textAlign='left';
   for(let i=0;i<6;i++){
     const X=(i%3)*w, Y=(i/3|0)*h, t=tasks[i-1], on=t&&t[1];
     x.fillStyle=!t?'#ffe0c6':on?'#ff8a4a':'#2a0b07'; x.fillRect(X,Y,w,h); x.fillStyle=!t||on?'#2a0a04':'#ffe0c6';
@@ -39,17 +32,19 @@ const paint=[()=>{
     if(on){ x.beginPath(); x.moveTo(X+67,Y+95); x.lineTo(X+80,Y+108); x.lineTo(X+102,Y+81); x.stroke(); }
     x.font='600 41px Hanken'; const p=t[0].split(' '); x.fillText(p[0],X+44,Y+292); x.fillText(p.slice(1).join(' '),X+44,Y+340);
   }
-}];
+}]].map(([w,h,paint])=>({w,h,paint,dirty:true}));
 
 /* ---------- liquid copper, one canvas for each scene ---------- */
 const VERT='#version 300 es\nvoid main(){ gl_Position=vec4(vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.),0.,1.); }';
-const CELL=8, LEVELS=[[1,1],[.85,1],[.85,0],[.7,0],[.6,0]]; // sharpness (1 is every pixel of the screen) and whether edges get all their extra rays
-let force=0;
+const CELL=8, LEVELS=[[1,1,7],[.85,1,8],[.72,1,11],[.6,0,12],[.5,0,14]]; // sharpness (1 is every pixel of the screen), whether edges get all their extra rays,
+// and how many ms a picture may take the graphics card. There are 16.7, and scrolling and the rest of the page need some too.
+const SMOOTH=1000/60;
+let force=0, capped=0;
 class Metal{
   constructor(canvas,kind,lost){
     const gl=this.gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,powerPreference:'high-performance'});
     if(!gl) throw new Error('no WebGL2');
-    Object.assign(this,{canvas,kind,level:0,ready:false,W:1,H:1,times:[],spent:0,warm:2,good:0,cap:0,best:0,trial:null});
+    Object.assign(this,{canvas,kind,level:0,ready:false,W:1,H:1,part:1,cost:0,times:[],warm:1,trial:null});
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.ready=false});
     canvas.addEventListener('webglcontextrestored',()=>{try{this.build()}catch{lost()}});
     this.build();
@@ -74,11 +69,11 @@ class Metal{
     gl.activeTexture(gl.TEXTURE1); this.near=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,this.near);
     for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
     this.fbo=gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0);
-    this.ready=true; this.resize(); this.started?.(); return true;
+    this.ready=true; this.sized=false; this.resize(); this.started?.(); return true;
   }
   resize(){
     const {canvas:c,gl}=this; this.W=c.clientWidth||1; this.H=c.clientHeight||1;
-    const d=force||Math.max(.85,Math.min(devicePixelRatio||1,2)*LEVELS[this.level][0]), w=Math.max(2,Math.round(this.W*d)), h=Math.max(2,Math.round(this.H*d));
+    const d=(force||Math.max(.7,Math.min(devicePixelRatio||1,2)*LEVELS[this.level][0]))*this.part, w=Math.max(2,Math.round(this.W*d)), h=Math.max(2,Math.round(this.H*d));
     if(c.width!==w||c.height!==h||!this.sized){ c.width=w; c.height=h; this.sized=false; }
     if(!this.ready||!this.ahead||this.sized) return; this.sized=true;
     gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D,0,this.ahead[0],Math.ceil(w/CELL),Math.ceil(h/CELL),0,gl.RED,this.ahead[1],null); gl.activeTexture(gl.TEXTURE0);
@@ -89,8 +84,11 @@ class Metal{
   // cam: middle of the picture and half its height; box: the part worth drawing. Both in page pixels from the bottom left
   draw(cam,box,values){
     const {gl,canvas:c}=this, q=c.height/this.H;
+    if(this.part===1){ // nothing far outside the window needs drawing
+      const r=c.getBoundingClientRect(), more=innerHeight*.3; box=[box[0],Math.max(box[1],r.bottom-innerHeight-more),box[2],Math.min(box[3],r.bottom+more)];
+    }
     const l=Math.max(0,Math.floor(box[0]*q)), b=Math.max(0,Math.floor(box[1]*q)), r=Math.min(c.width,Math.ceil(box[2]*q)), t=Math.min(c.height,Math.ceil(box[3]*q));
-    const all={...values,uCam:cam.map(v=>v*q),uFine:force?1:LEVELS[this.level][1],uAhead:1,uScreen:0};
+    const all={...values,uCam:cam.map(v=>v*q),uFine:force?1:LEVELS[this.level][1],uAhead:1,uScreen:0,uOver:2};
     gl.viewport(0,0,c.width,c.height); gl.scissor(0,0,c.width,c.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
     if(r<=l||t<=b) return;
     this.passes.forEach((p,i)=>{
@@ -104,18 +102,29 @@ class Metal{
       gl.drawArrays(gl.TRIANGLES,0,3);
     });
   }
-  // Starts at full sharpness. It only gets softer when that really makes this device faster; a screen that is
-  // merely capped at fewer frames, as in low power mode, keeps full sharpness. Returns false when even the softest is too slow.
+  // Times a small copy of the scene on this graphics card, and picks the sharpest picture that leaves it enough room.
+  // Returns false when even the softest one is too much work.
+  measure(draw){
+    const {gl}=this, dot=new Uint8Array(4), done=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,dot);
+    const time=(work,most)=>{ for(let n=1;;n*=2){ const a=performance.now(); for(let i=0;i<n;i++){ work(); done(); } const ms=performance.now()-a; if(ms>10||n>=most) return ms/n; } };
+    this.level=0; this.part=.4; this.resize();
+    draw(); done(); draw(); done(); // the first pictures are slower
+    this.cost=Math.max(0,time(draw,16)-time(()=>{gl.clear(gl.COLOR_BUFFER_BIT)},16))/.16; this.part=1;
+    const fits=LEVELS.findIndex(([d,,room])=>this.cost*d*d<=room); this.level=fits<0?LEVELS.length-1:fits; this.resize();
+    return fits>=0;
+  }
+  // Keeps an eye on the pace while the page is in use. It goes one step softer when pictures come late, and only keeps that if it helps;
+  // a screen that is merely held at fewer pictures, as in low power mode, stays sharp. Returns false when even the softest is too slow.
   tune(ms){
-    if(ms>3000||force) return true;
-    this.times.push(ms); this.spent+=ms; if(this.times.length<(this.spent>1500?4:20)) return true;
-    const m=this.times.sort((a,b)=>a-b)[this.times.length>>1]; this.times=[]; this.spent=0;
+    if(ms>250||force) return true;
+    this.times.push(ms); if(this.times.length<40) return true;
+    const m=this.times.sort((a,b)=>a-b).slice(0,37).reduce((a,b)=>a+b)/37, T=this.trial; this.times=[]; this.trial=null;
     if(this.warm-->0) return true;
-    const set=l=>{this.level=l;this.resize()}, T=this.trial; this.trial=null;
-    if(T){ if(T.up){ if(m>Math.max(21,T.m*1.25)){ this.best=T.level; set(T.level); } } else if(m>T.m*.88){ this.cap=T.m*1.3; set(T.level); } this.good=0; return true; }
-    if(m>Math.max(21,this.cap)){ this.good=0; if(this.level<LEVELS.length-1){ this.trial={level:this.level,m}; set(Math.min(LEVELS.length-1,this.level+(this.level?1:3))); } else return m<45; }
-    else if(this.level>this.best&&++this.good>5){ this.trial={level:this.level,m,up:true}; set(this.level-1); }
-    return true;
+    const set=l=>{this.level=l;this.resize()};
+    if(T){ if(m>T.m*.9){ capped=T.m*1.25; set(T.level); } return true; }
+    if(m<=Math.max(SMOOTH*1.2,capped)) return true;
+    if(this.level===LEVELS.length-1) return m<45;
+    this.trial={level:this.level,m}; set(this.level+1); return true;
   }
 }
 const turned=(yaw,pit,rol)=>{ const [cy,sy,cx,sx,cz,sz]=[Math.cos(yaw),Math.sin(yaw),Math.cos(pit),Math.sin(pit),Math.cos(rol),Math.sin(rol)];
@@ -125,20 +134,35 @@ const turned=(yaw,pit,rol)=>{ const [cy,sy,cx,sx,cz,sz]=[Math.cos(yaw),Math.sin(
 const canvas=$('#gl'), stage=$('#stage'), slotHome=$('#slotHome'), slotWork=$('#slotWork'), work=$('#work');
 // size: how much room each shape needs. turn: yaw, pitch, roll
 const SHAPES=[{w:3.55,h:2.6,turn:[-.34,.1,-.035],tint:[.75,.42,.28]},{w:1.7,h:2.45,turn:[-.42,.1,-.12],tint:[.8,.44,.3]},{w:3.6,h:2.7,turn:[-.4,.2,-.03],tint:[1,.42,.22]}];
-let M=null,shown=-1; // the drop's own scene, once it runs
-function screenTexture(){
-  const gl=M.gl, tex=gl.createTexture(), sharp=gl.getExtension('EXT_texture_filter_anisotropic'); gl.bindTexture(gl.TEXTURE_2D,tex); shown=-1;
-  for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
-  if(sharp) gl.texParameteri(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+let M=null, art=null; // the drop's own scene, once it runs, and the pictures it uses
+function makeArt(){
+  const gl=M.gl;
+  const texture=()=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+    for(const [k,v] of [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
+    return t; };
+  art={pages:screens.map(s=>{s.dirty=true;return texture()}),vela:texture(),frame:gl.createFramebuffer(),lines:gl.createProgram()};
+  gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,1024,1024);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,art.frame); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,art.vela,0); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  THREADS.forEach((src,i)=>{ const s=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER); gl.shaderSource(s,src); gl.compileShader(s); gl.attachShader(art.lines,s); }); gl.linkProgram(art.lines);
+}
+function paintArt(){
+  const gl=M.gl;
+  screens.forEach((s,i)=>{ if(!s.dirty) return; s.dirty=false;
+    const c=document.createElement('canvas'), x=c.getContext('2d'); c.width=s.w*FINE; c.height=s.h*FINE; x.scale(FINE,FINE); s.paint(x,s.w,s.h);
+    gl.bindTexture(gl.TEXTURE_2D,art.pages[i]); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c); gl.generateMipmap(gl.TEXTURE_2D); });
 }
 function showScreen(i,t){
-  const s=screens[i], gl=M.gl;
-  if(i===1){ if(shown===1&&t-s.at<.04) return; s.at=t; } else if(shown===i&&!s.dirty) return;
-  paint[i](t); s.dirty=false; shown=i;
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,s.c); gl.generateMipmap(gl.TEXTURE_2D);
+  const gl=M.gl; paintArt();
+  if(i===1){ // Project Vela's threads keep turning
+    gl.bindFramebuffer(gl.FRAMEBUFFER,art.frame); gl.viewport(0,0,1024,1024); gl.scissor(0,0,1024,1024); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(art.lines); gl.uniform4f(gl.getUniformLocation(art.lines,'uTurn'),t*.45,.5+.2*Math.sin(t*.3),t*.16,t*.08); gl.uniform1f(gl.getUniformLocation(art.lines,'uThin'),1.01);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.drawArraysInstanced(gl.LINE_STRIP,0,233,70); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.bindTexture(gl.TEXTURE_2D,art.vela); gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,i===0?art.pages[1]:art.vela); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,art.pages[[0,2,3][i]]);
 }
 let W=1,H=1;
-const resize=()=>{ W=canvas.clientWidth; H=canvas.clientHeight; for(const s of scenes) s.m?.resize(); skip=true; };
+const resize=()=>{ W=canvas.clientWidth; H=canvas.clientHeight; for(const s of scenes) if(s.m?.part===1) s.m.resize(); };
 let pictures=false;
 function usePictures(){ pictures=true; M=null; scenes[0].m=null; document.body.classList.add('pics'); for(const el of $$('.still')){ if(el.dataset.poster) el.poster=el.dataset.poster; else el.src=el.dataset.src; } films(); }
 
@@ -153,7 +177,7 @@ function draw(t,dt){
   const goal=ramp(.12,.86,-stage.getBoundingClientRect().top/Math.max(1,work.offsetTop));
   k=mix(k,goal,1-Math.exp(-dt*11)); if(Math.abs(k-goal)<.0008) k=goal;
   if(goal>.9&&!seenWork){ seenWork=true; nudge=1.6; } // the first look slides the drawing in by itself
-  if(nudge>0&&k>.97){ nudge=Math.max(0,nudge-dt); wipe=mix(.56,1,ease(nudge/1.6)); wipeEl.value=wipe*100; screens[0].dirty=true; }
+  if(nudge>0&&k>.97){ nudge=Math.max(0,nudge-dt); wipe=mix(.56,1,ease(nudge/1.6)); wipeEl.value=wipe*100; }
   change=Math.min(1,change+dt/1.05);
   if(change>.45&&shape!==tab) shape=tab;
   const melt=Math.max(1-k,ramp(0,.4,change)*(1-ramp(.52,1,change))), P=measure(), S=SHAPES[shape], f=1-Math.exp(-dt*6);
@@ -168,7 +192,7 @@ function draw(t,dt){
   // only the part of the canvas around the shape is worked on
   const bead=mouse.on*.15, rad=(melt>.995&&bead<.002?1.62:2.35)*size/P.u, X=W/2+x/P.u, Y=H/2+y/P.u, bx=mouse.x*5/2.4, by=mouse.y*5/2.4, away=Math.hypot(bx-x,by-y)/size;
   M.draw([W/2,H/2,H/2],[X-rad,Y-rad,X+rad,Y+rad],{uT:t,uMelt:melt,uPress:press+(1-solid)*Math.sin(Math.min(1,change)*Math.PI)*.6*(k>.5?1:0),uScl:size,uScr:scr,uShape:shape+1,
-    uRot:R,uPos:[x,y,0],uTint:S.tint.map((v,i)=>mix(v,[1,.5,.3][i],melt)),uBead:[bx,by,.5*size,bead*clamp((1.75-away)*4)],uJump:jump});
+    uRot:R,uPos:[x,y,0],uTint:S.tint.map((v,i)=>mix(v,[1,.5,.3][i],melt)),uBead:[bx,by,.5*size,bead*clamp((1.75-away)*4)],uJump:jump,uWipe:wipe});
   if(shape===2&&solid>.98) placeTiles(P.u);
 }
 // real buttons follow the tiles, so they can be tapped, tabbed to and read out
@@ -176,7 +200,8 @@ function placeTiles(u){
   const c=canvas.getBoundingClientRect(), r=slotWork.getBoundingClientRect(), {x,y,size}=place;
   const at=(a,b,z)=>{const X=(R[0]*a+R[1]*b+R[2]*z)*size+x,Y=(R[3]*a+R[4]*b+R[5]*z)*size+y,Z=(R[6]*a+R[7]*b+R[8]*z)*size,p=5/(5-Z);return[c.left-r.left+W/2+X*p/u,c.top-r.top+H/2-Y*p/u]};
   [...tilesEl.children].forEach((el,n)=>{ const i=n+1,cx=(i%3-1)*1.04,cy=(.5-(i/3|0))*1.04,z=.16+jump[i]*.5,[l,t]=at(cx-.46,cy+.46,z),[q,b]=at(cx+.46,cy-.46,z);
-    el.style.width=q-l+'px'; el.style.height=b-t+'px'; el.style.transform=`translate(${l}px,${t}px)`; });
+    if(Math.abs(l-el.l)+Math.abs(t-el.t)+Math.abs(q-el.q)+Math.abs(b-el.b)<1.5) return;
+    Object.assign(el,{l,t,q,b}); el.style.width=q-l+'px'; el.style.height=b-t+'px'; el.style.transform=`translate(${l}px,${t}px)`; });
 }
 
 /* ---------- the ring, the layers and the lake ---------- */
@@ -230,33 +255,32 @@ function hum(dt,t){
 document.addEventListener('visibilitychange',()=>{ if(sounding) document.hidden?audio.c.suspend():audio.c.resume(); });
 
 /* ---------- running, resting ---------- */
-let awake=false,last=0,clock=4,skip=false,raf=0;
+let awake=false,last=0,clock=4,raf=0,busy=0; // busy: something is being moved or scrolled until then
 const seen=s=>{const r=s.el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight};
 const rest=ms=>new Promise(r=>setTimeout(r,ms));
-// each scene is prepared one at a time; its still picture shows until then
 let calmAt=0; // a switch of looks is under way until then
+const giveUp=(s,e)=>{ if(e) console.warn(e); s.m=null; s.failed=true; if(s.el===canvas) usePictures(); else { s.el.parentNode.classList.remove('live'); films(); } };
+// Prepares a scene: waits for its programs, times it and draws it. Its still picture shows until then.
 async function prepare(s){
-  while(s.el!==canvas&&performance.now()<calmAt) await rest(100);
-  s.fail=e=>{ if(e) console.warn(e); s.m=null; s.failed=true; if(s.el===canvas) usePictures(); else { s.el.parentNode.classList.remove('live'); films(); } };
-  if(calm.matches) return s.fail();
+  if(s.failed) return;
   try{
-    s.m=new Metal(s.el,s.kind,s.fail); s.m.started=()=>{ if(s.el===canvas){ M=s.m; screenTexture(); } };
-    while(!s.m.start()) await rest(30);
-    s.draw(s.m,clock,.001); s.el.parentNode.classList.add('live');
-  }catch(e){ s.fail(e); }
+    while(!s.m.start()) await rest(20);
+    if(s.el===canvas){ await Promise.race([inked,rest(1500)]); showScreen(1,0); } // everything the drop turns into is ready beforehand
+    if(!s.m.measure(()=>s.draw(s.m,clock,0))) return giveUp(s);
+    s.draw(s.m,clock,.001); s.el.parentNode.classList.add('live'); s.live=true;
+  }catch(e){ giveUp(s,e); }
 }
 function loop(now){
   raf=requestAnimationFrame(loop);
-  const ms=now-last; last=now;
+  const ms=now-last, quick=now<busy&&scenes.every(s=>!s.m||s.m.cost<4);
+  if(ms<(quick?0:10.5)) return; // 60 pictures a second are enough on faster screens, unless something has to follow a hand
+  last=now;
   if(!awake||document.hidden) return;
   hum(Math.min(ms/1000,.05),now/1000);
   if($('dialog[open]')||frameElement.inert) return; // something covers the page
-  const on=scenes.filter(s=>s.m&&s.m.start()&&seen(s)), f=1-Math.exp(-Math.min(ms/1000,.05)*4);
+  const on=scenes.filter(s=>s.live&&s.m?.start()&&seen(s)), dt=Math.min(ms/1000,.05), f=1-Math.exp(-dt*4); clock+=dt;
   aim.x=mix(aim.x,mouse.seen?mouse.tx:0,f); aim.y=mix(aim.y,mouse.seen?mouse.ty:0,f);
-  const resting=on.length===1&&on[0].kind===0&&k===1&&change===1&&!spin.held&&!nudge&&Math.abs(spin.vx)<.02&&hop.every(h=>Math.abs(h)<.02);
-  if(resting&&(skip=!skip)) return; // half the frames while nothing much moves
-  const dt=Math.min(ms*(resting?2:1)/1000,.05); clock+=dt;
-  if(on.length===1&&!resting&&!on[0].m.tune(ms)) return on[0].fail(); // before drawing, because a change of sharpness empties the canvas
+  if(on.length===1&&now>calmAt&&!on[0].m.tune(ms)) return giveUp(on[0]); // before drawing, because a change of sharpness empties the canvas
   for(const s of on) s.draw(s.m,clock,dt);
 }
 const shownFilms=new Set();
@@ -277,7 +301,7 @@ function locate(){
   slide();
 }
 function slide(){ const a=dock.querySelector('[aria-current]'); dock.style.setProperty('--o',a?1:0); if(a){dock.style.setProperty('--x',a.offsetLeft+'px');dock.style.setProperty('--w',a.offsetWidth+'px')} }
-addEventListener('scroll',locate,{passive:true});
+addEventListener('scroll',()=>{busy=performance.now()+300;locate()},{passive:true});
 addEventListener('resize',()=>{resize();slide()});
 
 /* ---------- the work ---------- */
@@ -288,14 +312,14 @@ function pick(i,focus){
   wipeEl.hidden=i!==0; turnEl.hidden=i!==1; tilesEl.hidden=i!==2; spin.x=spin.y=spin.vx=spin.vy=0; if(focus) tabs[i].focus();
 }
 tabs.forEach((b,i)=>{ b.onclick=()=>pick(i); b.onkeydown=e=>{ const d={ArrowRight:1,ArrowDown:1,ArrowLeft:2,ArrowUp:2}[e.key]; if(d){e.preventDefault();pick((i+d)%3,true)} }; });
-wipeEl.oninput=()=>{ nudge=0; pluck=Math.min(.5,pluck+Math.abs(wipeEl.value/100-wipe)*1.6); wipe=wipeEl.value/100; screens[0].dirty=true; };
+wipeEl.oninput=()=>{ nudge=0; pluck=Math.min(.5,pluck+Math.abs(wipeEl.value/100-wipe)*1.6); wipe=wipeEl.value/100; };
 turnEl.onpointerdown=e=>{ spin.held={x:e.clientX,y:e.clientY}; turnEl.setPointerCapture(e.pointerId); };
-turnEl.onpointermove=e=>{ if(!spin.held) return; const dx=(e.clientX-spin.held.x)*.011,dy=(e.clientY-spin.held.y)*.006; spin.x=clamp(spin.x+dx,-1,1.6); spin.y=clamp(spin.y+dy,-.6,.6); spin.vx=dx*30; spin.vy=dy*30; spin.held={x:e.clientX,y:e.clientY}; };
+turnEl.onpointermove=e=>{ if(!spin.held) return; busy=performance.now()+300; const dx=(e.clientX-spin.held.x)*.011,dy=(e.clientY-spin.held.y)*.006; spin.x=clamp(spin.x+dx,-1,1.6); spin.y=clamp(spin.y+dy,-.6,.6); spin.vx=dx*30; spin.vy=dy*30; spin.held={x:e.clientX,y:e.clientY}; };
 turnEl.onlostpointercapture=()=>{spin.held=false};
 turnEl.onkeydown=e=>{ const d={ArrowLeft:-1,ArrowRight:1}[e.key]; if(d){e.preventDefault();spin.vx+=d*2.4} };
 const tileText=()=>[...tilesEl.children].forEach((b,i)=>{b.setAttribute('aria-pressed',!!tasks[i][1])});
 tilesEl.innerHTML=tasks.map(t=>`<button type="button" aria-label="${t[0]}"></button>`).join(''); tileText();
-tilesEl.onclick=e=>{ const i=[...tilesEl.children].indexOf(e.target.closest('button')); if(i<0) return; tasks[i][1]=tasks[i][1]?0:1; screens[2].dirty=true; hop[0]+=1.2; pluck=.45; tileText(); };
+tilesEl.onclick=e=>{ const i=[...tilesEl.children].indexOf(e.target.closest('button')); if(i<0) return; tasks[i][1]=tasks[i][1]?0:1; screens[3].dirty=true; hop[0]+=1.2; pluck=.45; tileText(); };
 addEventListener('pointermove',e=>{ if(e.pointerType!=='mouse') return; mouse.seen=true; mouse.tx=(e.clientX*2-W)/H; mouse.ty=1-e.clientY*2/H; },{passive:true});
 document.documentElement.addEventListener('pointerleave',()=>{mouse.seen=false});
 slotHome.addEventListener('pointerdown',()=>{pressed=true;setTimeout(()=>{pressed=false},220)});
@@ -338,7 +362,7 @@ addEventListener('message',e=>{
   if(e.data.velita==='sleep'){ awake=false; if(sounding) setSound(false); films(); }
   if(e.data.velita==='wake'){
     awake=true; calmAt=performance.now()+1800; document.documentElement.style.setProperty('--safe',e.data.safe+'px');
-    resize(); for(const s of scenes) if(s.m) Object.assign(s.m,{warm:3,times:[],spent:0});
+    resize(); for(const s of scenes) if(s.m) Object.assign(s.m,{warm:1,times:[]});
     scrollTo({top:e.data.at==='home'?0:document.getElementById(e.data.at).offsetTop,behavior:'instant'});
     k=ramp(.12,.86,-stage.getBoundingClientRect().top/Math.max(1,work.offsetTop)); if(M) draw(clock,.001);
     locate(); films(); slide(); if(e.data.sound) carrySound(); tell({velita:'awake'});
@@ -346,11 +370,22 @@ addEventListener('message',e=>{
 });
 
 /* ---------- start ---------- */
+const inked=Promise.allSettled([house.decode(),sketch.decode(),...['400 100px Instr','500 25px Hanken','700 48px Hanken'].map(f=>document.fonts.load(f))]).then(()=>{for(const s of screens) s.dirty=true});
 (async()=>{
+  const start=performance.now(); let told=false;
+  const ready=()=>{ if(!told){ told=true; tell({velita:'ready'}); } };
   resize(); locate(); slide(); tell({velita:'loaded'});
-  Promise.all(['400 100px Instr','500 25px Hanken','700 48px Hanken'].map(f=>document.fonts.load(f))).then(()=>{for(const s of screens) s.dirty=true},()=>{});
   raf=requestAnimationFrame(n=>{last=n;loop(n)});
-  await prepare(scenes[0]); tell({velita:'ready'});
-  for(const s of scenes.slice(1)) await prepare(s);
+  // every scene's programs are made at the same time, before the page is uncovered, so nothing has to stop for them later
+  for(const s of scenes){
+    if(calm.matches){ giveUp(s); continue; }
+    try{ s.m=new Metal(s.el,s.kind,()=>giveUp(s)); s.m.started=()=>{ if(s.el===canvas){ M=s.m; makeArt(); } }; }catch(e){ giveUp(s,e); }
+  }
+  for(const s of scenes){
+    // whatever takes longer than that is done later, while nothing moves
+    if(s.el!==canvas&&performance.now()-start>2200){ ready(); while(performance.now()<Math.max(calmAt,busy+400)) await rest(150); }
+    await prepare(s); await rest(0);
+  }
+  ready();
 })();
 }

@@ -5,7 +5,7 @@ precision highp int;
 /*DEFS*/
 // Liquid copper, drawn by ray marching. KIND picks the scene: 0 the drop and the shapes it sets into, 1 layers, 2 ring, 3 lake.
 // HEAD 1 is a small first pass: one wide ray for every block of CELL pixels finds how far it is safe to skip ahead,
-// so the full-size pass (HEAD 0) needs only a few steps and has time left to smooth every edge.
+// so the full-size pass (HEAD 0) needs only a few steps and has time left to smooth the edges.
 out vec4 frag;
 uniform vec3 uCam;             // middle of the picture and half its height, in pixels
 uniform float uT, uScl;
@@ -28,7 +28,9 @@ uniform float uFine;           // extra rays along edges: 4 for 1, 2 for 0
 uniform highp sampler2D uAhead;
 #endif
 #if KIND==0
-uniform sampler2D uScreen;
+uniform sampler2D uScreen;     // what the solid shapes show
+uniform sampler2D uOver;       // website: the page with the drawing of the house. phone: Vela, on black
+uniform float uWipe;           // how much of the finished house shows
 #endif
 #endif
 const float F=2.4, CAM=5., NONE=900.;
@@ -57,12 +59,17 @@ float wob(vec3 p, float t){
 float solid(vec3 p){
   if(uShape==1) return slab(p,vec3(1.55,1.,.065),.09,.05);
   if(uShape==2) return slab(p,vec3(.54,1.1,.085),.155,.06);
-  float d=1e3;
-  for(int i=0;i<6;i++){
-    vec2 c=vec2(float(i%3)-1.,.5-float(i/3))*1.04;
-    d=min(d,slab(p-vec3(c,.07*sin(uT*.9+float(i)*1.9)+uJump[i]*.5),vec3(.49,.49,.16),.12,.075));
+  if(uMelt>.005){                                                    // while it melts, the distance to all of them has to be exact
+    float d=1e3;
+    for(int i=0;i<6;i++) d=min(d,slab(p-vec3(vec2(float(i%3)-1.,.5-float(i/3))*1.04,.07*sin(uT*.9+float(i)*1.9)+uJump[i]*.5),vec3(.49,.49,.16),.12,.075));
+    return d;
   }
-  return d;
+  // the nearest tile, and the least distance any other one can be away
+  vec2 c=vec2(clamp(floor(p.x/1.04+.5),-1.,1.),p.y>0.?.5:-.5)*1.04;
+  int i=int(c.x/1.04+1.5)+(p.y>0.?0:3);
+  float d=slab(p-vec3(c,.07*sin(uT*.9+float(i)*1.9)+uJump[i]*.5),vec3(.49,.49,.16),.12,.075);
+  vec2 far=abs(p.xy-c), next=mix(.55-far,far,step(.52,far)); far-=.49;
+  return min(d,max(abs(p.z)-.405,min(max(next.x,far.y),max(next.y,far.x))));
 }
 float drop(vec3 p){
   vec3 e=p; e.xy*=rot(.35+.12*sin(uT*.3));
@@ -81,16 +88,22 @@ float map(vec3 w){
 float bound(){ return mix(2.05,1.5,step(.995,uMelt)*step(uBead.w,.001))*uScl; }
 #else
 #if KIND==3
-float gap, reach;              // height above the water and distance from its middle, kept from the last call of map
 vec3 ball(){ return vec3(0.,.02+.2*sin(uT*.9),-.4); }
+float water(vec2 q){
+  float r=length(q-vec2(0.,-.4));
+  float h=-1.12+.05*sin(r*7.-uT*2.4)*exp(-r*.55)+.025*sin(q.x*1.7+uT)*sin(q.y*1.3-uT*.7);
+  if(uWake.z>.001){ float m=length(q-uWake.xy); h+=.06*uWake.z*sin(m*9.-uT*5.)*exp(-m*1.3); }
+  return h;
+}
 #endif
 float map(vec3 w){
   vec3 p=uRot*((w-uPos)/uScl);
 #if KIND==1
-  float d=1e3;
-  for(int i=0;i<5;i++){
-    float f=float(i)-2., y=f*.36, r=sqrt(max(1.2-y*y*1.25,.05));
-    vec3 q=p-vec3(.07*sin(uT*.6+f)*uOpen,f*(.33+.23*uOpen),0.);
+  // the two nearest layers, starting from the least distance any other one can be away
+  float gap=.33+.23*uOpen, at=p.y/gap, one=clamp(floor(at+.5),-2.,2.), d=max(gap*(1.+abs(at-one))-.135,length(p.xz)-1.17);
+  for(int i=0;i<2;i++){
+    float f=i==0?one:clamp(one+(at>one?1.:-1.),-2.,2.), y=f*.36, r=sqrt(max(1.2-y*y*1.25,.05));
+    vec3 q=p-vec3(.07*sin(uT*.6+f)*uOpen,f*gap,0.);
     vec2 e=vec2(length(q.xz)-r+.06,abs(q.y)-.135+.06);
     d=min(d,min(max(e.x,e.y),0.)+length(max(e,0.))-.06);
   }
@@ -101,25 +114,23 @@ float map(vec3 w){
   q=abs(q)-vec2(.19,.055);
   float d=(length(max(q,0.))+min(max(q.x,q.y),0.)-.05+.012*sin(a*6.-uT*2.))*.8;
 #else
-  float r=length(p.xz-vec2(0.,-.4));
-  float h=-1.12+.05*sin(r*7.-uT*2.4)*exp(-r*.55)+.025*sin(p.x*1.7+uT)*sin(p.z*1.3-uT*.7);
-  if(uWake.z>.001){ float m=length(p.xz-uWake.xy); h+=.06*uWake.z*sin(m*9.-uT*5.)*exp(-m*1.3); }
   float b=length(p-ball())-.58-.05*wob(p*1.6,uT);
-  gap=p.y-h; reach=r;
-  float d=smin(gap,b,.55)*.85;
+  float d=smin(p.y-water(p.xz),b,.55)*.85;
 #endif
   return d*uScl;
 }
 #if KIND==3
-// The lake is almost flat, so away from the drop a ray can safely go much further than the plain distance.
-float leap(vec3 w,vec3 d){
-  vec3 p=uRot*(w-uPos), v=p-ball(); d=uRot*d;
-  float b=dot(v,d), q=b*b-dot(v,v)+1.5625, drop=1e3;
-  if(dot(v,v)<1.6) return 0.;
-  if(q>0.&&b<0.) drop=-b-sqrt(q)+.01;
-  float fall=max(-d.y,0.), steep=.38*exp(-reach*.27)+.07+.5*uWake.z, top=-1.04+.06*uWake.z;
-  float near=min(gap/(steep+fall),.3+.5*reach), high=p.y>top?(p.y-top)/max(fall,1e-4):0.;
-  return min(drop,max(near,high));
+// Where a ray meets the water. The waves are never steeper than steep, so a ray can go further than the plain distance.
+float shore(vec3 o,vec3 d,float t,float px){
+  float top=-1.04+.06*uWake.z;
+  if(d.y>-.001) return 1e3;
+  t=max(t,(top-o.y)/d.y);
+  for(int i=0;i<28&&t<17.;i++){
+    vec3 q=o+d*t; float h=q.y-water(q.xz);
+    if(h<px*t*.35) return t;
+    t+=max(h/(.38*exp(-length(q.xz-vec2(0.,-.4))*.27)+.07+.5*uWake.z-d.y),px*t*.3);
+  }
+  return t<17.?t:1e3;
 }
 #endif
 float bound(){ return (KIND==1?1.75:1.46)*uScl; }
@@ -129,12 +140,13 @@ vec3 look(vec2 at){ return normalize(vec3((at-uCam.xy)/uCam.z,-F)); }
 // where a ray enters and leaves the space the shape can be in
 bool span(vec3 o,vec3 d,out float t,out float far){
 #if KIND==3
-  t=2.; far=26.; return true;
+  vec3 c=uRot*(o-uPos)-ball(); d=uRot*d; float R=1.25;
 #else
-  vec3 c=o-uPos; float R=bound(), b=dot(c,d), q=b*b-dot(c,c)+R*R;
+  vec3 c=o-uPos; float R=bound();
+#endif
+  float b=dot(c,d), q=b*b-dot(c,c)+R*R;
   if(q<0.) return false;
   q=sqrt(q); t=max(.05,-b-q); far=-b+q; return true;
-#endif
 }
 
 #if HEAD==1
@@ -172,36 +184,54 @@ vec3 room(vec3 d){
 }
 vec3 tone(vec3 c){ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 
-// one ray. edge comes back as 1 where a single ray isn't enough for a smooth picture
-vec4 ray(vec2 at,float skip,out float edge){
-  edge=0.;
+// One ray. edge comes back as 1 where a single ray isn't enough for a smooth picture, and from is where rays right next to this one can start.
+vec4 ray(vec2 at,float skip,out float edge,out float from){
+  edge=0.; from=skip;
   vec3 o=vec3(0.,0.,CAM), d=look(at);
-  float px=.8/(uCam.z*F), t=0., far=0., near=1e3, tn=0., last=1e3, th=1e3; bool hit=false;
-  bool in_=skip<NONE&&span(o,d,t,far);
-  if(in_){
-    t=max(t,skip); tn=t;
-    for(int i=0;i<80;i++){
-      float h=map(o+d*t);
-      if(h<px*t*.35){ hit=true; break; }
-      if(h/t<near){ near=h/t; tn=t; }
-      if(h>last&&last<px*t*3.) edge=1.;   // it slid past something on the way
-      last=h;
-      float s=max(h*.92,px*t*.3);
+  float px=.8/(uCam.z*F), t=0., far=0., near=1e3, tn=1e3, last=1e3, was=0., slid=1e3, th=1e3; bool hit=false;
 #if KIND==3
-      s=max(s,leap(o+d*t,d)*.96);
+  vec3 lo=uRot*(o-uPos), ld=uRot*d;
+  float lake=shore(lo,ld,max(2.,skip),px);
 #endif
-      t+=s;
+  if(skip<NONE&&span(o,d,t,far)){
+    t=max(t,skip); tn=t;
+#if KIND==3
+    if(t<lake)
+#endif
+    for(int i=0;i<70;i++){
+      float h=map(o+d*t);
+      if(h<px*t*.35){ hit=true; th=t; break; }
+      if(h/t<near){ near=h/t; tn=t; }
+      if(h>last&&last<px*t*3.){ edge=1.; slid=min(slid,was); }   // it slid past something on the way
+      last=h; was=t;
+      t+=max(h*.92,px*t*.3);
       if(t>far) break;
     }
   }
-  float cover=hit?1.:clamp(1.-near/px,0.,1.);
   if(!hit&&near<px*3.) edge=1.;
+#if KIND==3
+  if(!hit&&lake<900.){ hit=true; th=lake; }
+#endif
+  float cover=hit?1.:clamp(1.-near/px,0.,1.);
+  if(!hit) th=tn;
+  from=max(skip,min(slid,th)-.1);
   vec3 col=vec3(0.);
   if(cover>0.){
-    th=hit?t:tn;
-    vec3 p=o+d*th, n=normal(p,max(.0012,px*th*1.6)), q=uRot*((p-uPos)/uScl), nl=uRot*n, r=reflect(d,n);
+    vec3 p=o+d*th, n;
+#if KIND==3
+    vec3 w=lo+ld*th;
+    if(length(w-ball())>1.2){                                        // open water: a wider look where it is seen at a low angle keeps it calm
+      float e=max(.0012,px*th*1.6), f=e/max(-ld.y,.06), h=water(w.xz);
+      n=normalize(vec3((h-water(w.xz+vec2(e,0.)))/e,1.,(h-water(w.xz+vec2(0.,f)))/f))*uRot;
+    } else
+#endif
+    n=normal(p,max(.0012,px*th*1.6));
+    vec3 q=uRot*((p-uPos)/uScl), nl=uRot*n, r=reflect(d,n);
+#if KIND==3
+    if(nl.y>.5&&length(w-ball())>.8) r.y=max(r.y,0.);                // water only reflects what is above it
+#endif
     float thick=max(dot(n,-d),0.), fr=min(pow(1.-thick,4.),.7);
-    if(thick<.4) edge=1.;
+    if(thick<(KIND==3?.07:.22)) edge=1.;
 #if KIND==0
     vec3 tint=uTint;
     if(uMelt<.5&&nl.z<.9995) edge=1.;
@@ -211,7 +241,6 @@ vec4 ray(vec2 at,float skip,out float edge){
     if(abs(nl.y)<.9995&&abs(nl.y)>.02) edge=1.;
 #else
     vec3 tint=TINT;
-    if(KIND==2||th>6.5) edge=1.;
 #endif
     col=room(r)*mix(tint,vec3(1.),fr)*(.85+.15*n.y);
 #if KIND==0
@@ -224,7 +253,21 @@ vec4 ray(vec2 at,float skip,out float edge){
       // how far the next pixel to the right and above lands on the screen, so its picture is sampled at the right size
       vec3 X=vec3(px*th*1.1,0.,0.), Y=X.yxz; float v=dot(n,d);
       vec2 gx=(uRot*(X-d*(dot(n,X)/v))).xy/uScl/h*vec2(.5,-.5), gy=(uRot*(Y-d*(dot(n,Y)/v))).xy/uScl/h*vec2(.5,-.5);
-      vec3 y=min(pow(textureGrad(uScreen,vec2(u.x*.5+.5,.5-u.y*.5),gx,gy).rgb,vec3(2.2)),.97);
+      vec2 s=vec2(u.x*.5+.5,.5-u.y*.5);
+      vec2 S=vec2(textureSize(uScreen,0)); vec4 G=vec4(gx,gy)*S.xyxy;
+      float lod=.5*log2(max(max(dot(G.xy,G.xy),dot(G.zw,G.zw)),1e-6))-.25;
+      vec3 y=textureLod(uScreen,s,lod).rgb;
+      if(uShape==1&&uWipe<.995){                                     // the drawing, and the handle that uncovers it
+        vec2 k=vec2((s.x-uWipe)*1240.,s.y*790.-411.); float a=length(vec4(gx,gy))*900., m=abs(k.y);
+        y=mix(y,textureLod(uOver,s,lod).rgb,smoothstep(-a,a,k.x));
+        y=mix(y,vec3(1.),max((1.-smoothstep(3.-a,3.+a,abs(k.x)))*step(m,305.),1.-smoothstep(34.-a,34.+a,length(k))));
+        float arrow=abs(abs(k.x)-17.+m); y=mix(y,vec3(.12,.17,.165),(1.-smoothstep(3.4-a,3.4+a,arrow))*(1.-smoothstep(9.,10.+a,m)));
+      }
+      if(uShape==2){
+        vec2 v=(s*vec2(540.,1145.)-vec2(20.,230.))/500.;
+        if(all(greaterThan(v,vec2(0.)))&&all(lessThan(v,vec2(1.)))) y=min(y+textureLod(uOver,v,lod+log2(1024./500.*540./S.x)).rgb,1.);
+      }
+      y=min(pow(y,vec3(2.2)),.97);
       y=(.03-.59*y-sqrt(max(1.3702*y+.0009-1.0127*y*y,0.)))/(2.*(2.43*y-2.51)); // cancels tone() so screens keep their colours
       col=mix(col,y+room(r)*(.03+.5*fr),inside*uScr*smoothstep(.6,.95,nl.z));
     }
@@ -254,13 +297,12 @@ void main(){
 #else
   float skip=0.;
 #endif
-#if KIND!=2
-  if(skip>NONE){ frag=vec4(0.); return; }
-#endif
-  float e,x; vec4 c=ray(gl_FragCoord.xy,skip,e);
+  float e=0., x, y, from=0.; vec4 c=vec4(0.);
+  if(KIND==2||skip<NONE) c=ray(gl_FragCoord.xy,skip,e,from);
+  if(fwidth(max(c.r,max(c.g,c.b)))>.07) e=1.;                        // a sharp change inside the shape
   if(e>.5){
-    c+=ray(gl_FragCoord.xy+vec2(.125,.375),skip,x)+ray(gl_FragCoord.xy+vec2(-.125,-.375),skip,x);
-    if(uFine>.5) c=(c+ray(gl_FragCoord.xy+vec2(-.375,.125),skip,x)+ray(gl_FragCoord.xy+vec2(.375,-.125),skip,x))*.2;
+    c+=ray(gl_FragCoord.xy+vec2(.125,.375),from,x,y)+ray(gl_FragCoord.xy+vec2(-.125,-.375),from,x,y);
+    if(uFine>.5) c=(c+ray(gl_FragCoord.xy+vec2(-.375,.125),from,x,y)+ray(gl_FragCoord.xy+vec2(.375,-.125),from,x,y))*.2;
     else c/=3.;
   }
   // a grain finer than the eye sees keeps dark blends free of bands
@@ -268,3 +310,22 @@ void main(){
   frag=vec4(clamp(c.rgb+g/255.*c.a,0.,c.a),c.a);
 }
 #endif`;
+
+// Project Vela's threads as plain lines, the same shape as drawVela in vela.js, drawn straight into a texture for the phone.
+const THREADS=[`#version 300 es
+uniform vec4 uTurn;            // phase, pitch, yaw, roll
+uniform float uThin;
+out vec4 tint;
+void main(){
+  const float PI=3.14159265;
+  float a=2.*PI*float(gl_VertexID%232)/232., p=float(gl_InstanceID)/69., v=4.55*p, f=uTurn.x, wave=5.*a+f*.6, b=3.*a+f;
+  float hot=pow(.5+.5*cos(v*3.1+f*.85),3.), glow=pow(.5+.5*sin(p*PI*2.-f),2.);
+  float r=.596+.13*cos(wave)+(.25+.027*sin(wave))*cos(b+v), x=cos(a)*r, y=sin(a)*r, z=.19*sin(wave)+.29*sin(b+v);
+  float gy=y*cos(uTurn.y)-z*sin(uTurn.y), gz=y*sin(uTurn.y)+z*cos(uTurn.y), gx=x*cos(uTurn.z)+gz*sin(uTurn.z);
+  float near=3.8/(3.8+x*sin(uTurn.z)-gz*cos(uTurn.z));
+  gl_Position=vec4(vec2(gx*cos(uTurn.w)-gy*sin(uTurn.w),gx*sin(uTurn.w)+gy*cos(uTurn.w))*near*.896,0.,1.);
+  tint=vec4(1.,.427+hot*.298,.196+hot*.298,1.)*min(1.,(.27+.27*hot+.13*glow)*1.857)*uThin;
+}`,`#version 300 es
+precision mediump float;
+in vec4 tint; out vec4 frag;
+void main(){ frag=tint; }`];

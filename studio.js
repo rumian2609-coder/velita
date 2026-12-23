@@ -152,7 +152,7 @@
     const dt=Math.min(.05,(now-previous)/1000);
     previous=now;
     let more=false;
-    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),.modern-on")){
+    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),.modern-on,.switching")){
       more=true;
       const f=1-Math.exp(-4.4*dt);
       mx+=(tx-mx)*f;my+=(ty-my)*f;
