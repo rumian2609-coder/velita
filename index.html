@@ -140,7 +140,10 @@
     </section>
     <section class="demo panel" id="demo" aria-labelledby="demoTitle">
       <div class="hall" aria-hidden="true">
-        <picture><source media="(max-width: 950px)" srcset="assets/images/archway-tall.jpg"><img src="assets/images/archway.jpg" alt=""></picture>
+        <picture>
+          <source media="(max-width: 950px)" type="image/avif" srcset="assets/images/archway-tall.avif"><source media="(max-width: 950px)" srcset="assets/images/archway-tall.jpg">
+          <source type="image/avif" srcset="assets/images/archway.avif"><img src="assets/images/archway.jpg" alt="">
+        </picture>
         <video id="walk" muted playsinline preload="none" tabindex="-1"><source src="assets/images/archway-walk.mp4" type="video/mp4"><source src="assets/images/archway-walk.webm" type="video/webm"></video>
         <i class="sunlight"></i>
       </div>
