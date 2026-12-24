@@ -12,8 +12,8 @@ let C=null, live=false, awake=false, W=1, H=1, unit=1, tall=false, tops=[], ends
 /* ---------- where Classic has its pictures ---------- */
 const from=el=>{ let x=0,y=0,e=el; while(e){ x+=e.offsetLeft; y+=e.offsetTop; e=e.offsetParent; } return {x,y,w:el.offsetWidth,h:el.offsetHeight}; }; // without the moves that only fade things in
 function measure(){
-  W=root.clientWidth; H=innerHeight; unit=2*Copper.AWAY/Copper.VIEW/H; tall=W<=950; const y0=scrollY, last=root.scrollHeight-H;
-  SECTIONS.forEach((s,i)=>{ const r=s.getBoundingClientRect(), top=i?r.top+y0:0, foot=i?r.bottom+y0:hero.offsetHeight; tops[i]=Math.min(top,last); ends[i]=clamp(foot-H,tops[i],last); feet[i]=foot; });
+  W=root.clientWidth; H=canvas.clientHeight||innerHeight; const V=innerHeight; unit=2*Copper.AWAY/Copper.VIEW/H; tall=W<=950; const y0=scrollY, last=root.scrollHeight-V;
+  SECTIONS.forEach((s,i)=>{ const r=s.getBoundingClientRect(), top=i?r.top+y0:0, foot=i?r.bottom+y0:hero.offsetHeight; tops[i]=Math.min(top,last); ends[i]=clamp(foot-V,tops[i],last); feet[i]=foot; });
   stick=SECTIONS[0].offsetHeight-hero.offsetHeight; ends[0]=0; slots=cards.map(from); const e=exhibit.getBoundingClientRect(); icon={x:e.left+e.width/2,y:e.top+y0+e.height/2,side:model.offsetWidth};
 }
 // how far we are: 0 is the opening, 1 the work, 1.5 halfway between the work and your demo
@@ -41,11 +41,11 @@ function turned([yaw,pit,rol]){ const [cy,sy,cx,sx,cz,sz]=[Math.cos(yaw),Math.si
 function frame(now){
   raf=awake?requestAnimationFrame(frame):0; const ms=now-last; if(ms<3) return; last=now;
   hum(Math.min(ms/1000,.05)); if(document.hidden||$('dialog[open],.view:not([hidden])')) return; // something covers the page
-  steady(ms); step(Math.min(ms/1000,.034));
+  if(live){ steady(ms); step(Math.min(ms/1000,.034)); }
 }
 const LOOKS=[{k:PHONE,s:.373,turn:[-.40,.12,-.15],screen:'vela',tint:[.68,.21,.08]},{k:SITE,s:.268,turn:[-.30,.12,-.03],screen:'site',tint:[.33,.32,.21]},{k:BOARD,s:.262,turn:[-.27,.13,-.02],screen:'board',tint:[.76,.40,.17]}];
 function step(dt,y=scrollY,p=progress()){
-  if(!live) return; clock+=dt; const before=q; q=calm.matches||Math.abs(p-q)>1.5?p:mix(q,p,soon(10,dt)); if(Math.abs(p-q)<.0004) q=p; speed=mix(speed,Math.abs(q-before)/Math.max(dt,.004),soon(8,dt));
+  if(!live) return; if(!calm.matches) clock+=dt; const before=q; q=calm.matches||Math.abs(p-q)>1.5?p:mix(q,p,soon(10,dt)); if(Math.abs(p-q)<.0004) q=p; speed=mix(speed,Math.abs(q-before)/Math.max(dt,.004),soon(8,dt));
   const near=soon(5,dt); mouse.x=mix(mouse.x,mouse.seen?mouse.tx:0,near); mouse.y=mix(mouse.y,mouse.seen?mouse.ty:0,near); intro=Math.min(1,intro+dt/1.5); press=mix(press,pressed?1:0,soon(pressed?9:3,dt)); poke.t+=dt; poke.w*=Math.exp(-dt*1.5);
   open=mix(open,studio.classList.contains('open')?1:0,soon(4.2,dt)); dive=diving?Math.min(1,dive+dt/1.25):0; wake.on=mix(wake.on,wake.to,soon(3,dt)); wake.to*=Math.exp(-dt*.9);
   const items=[], i=Math.min(3,Math.floor(q)), f=q-i, lean=[mouse.x*.16+Math.sin(clock*.45)*.05,-mouse.y*.11+Math.sin(clock*.37)*.025], mild=k=>[lean[0]*k,lean[1]*k,0], add=(a,b)=>a.map((v,n)=>v+b[n]);
@@ -56,7 +56,7 @@ function step(dt,y=scrollY,p=progress()){
   let level=-1.1, ring=[1.2,0,0,1], gate=null;
 
   // the opening: a ribbon that winds from far away towards you. As you leave it runs together, and falls apart into the three pieces of work
-  const first=S(0).shift, up0=rise(0,y), hh=hero.offsetHeight, big=tall?Math.min(W/H*1.62,hh/H*1.05):1.2*Math.min(1,W/H/1.5)*(hh/H), home={x:tall?.80*W:W-.375*H*Math.min(1,W/H/1.5),y:(tall?.79:.53)*hh-up0};
+  const first=S(0).shift, up0=rise(0,y), hh=hero.offsetHeight, big=tall?Math.min(W/H*1.62,hh/H*1.05):1.2*Math.min(1,W/H/1.5)*(hh/H), home={x:tall?.80*W:W-.19*H*Math.min(1,W/H/1.5),y:(tall?.79:.51)*hh-up0};
   const mid=n=>{ const s=slots[n]; return {x:s.x+s.w/2-row.scrollLeft,y:s.y+s.h/2-y,w:s.w}; }, centre=mid(tall?0:1), together={x:mix(home.x,centre.x,ramp(.05,.6,q)),y:mix(home.y,centre.y,ramp(.1,.6,q))}, small=centre.w*unit*(tall?.27:.24);
   if(q<.52&&home.y>-H){ const drift=Math.sin(clock*.16)*.1-q*1.4, m=Math.max(ramp(.06,.48,q),(1-ease(intro))*.45), at=ramp(.05,.5,q);
     items.push({from:RIBBON,to:DROP,m,melt:.9*m*(1-m),at:place(together.x,together.y,first),size:mix(big,small,at),turn:turned(add(blend(tall?[-.3,.42,-.5]:[-.38,.7,-.46],[.2,0,0],at),mild(1+at))),shift:first,bend:tall?[drift,10.6,.42,1.9]:[.5+drift,12.6,.44,1.75],wet:1,fog:.07,beads:mix(1,.35,at),press}); }
@@ -153,8 +153,8 @@ const board=()=>sheet(1400,990,x=>{
 });
 async function prepare(){
   C=new Copper(canvas); while(!C.start()) await rest(20); await Promise.race([Promise.allSettled(['400 100px Signature','400 92px Instrument','500 40px Manrope'].map(f=>document.fonts.load(f))),rest(2500)]);
-  const art=async()=>{ C.room(); await breath(); C.weaveThreads(); await breath(); for(const [n,src] of [['site','modern/media/house-page.webp'],['phone','modern/media/phone-page.webp'],['silk','assets/images/copper.jpg']]){ const pic=await picture(src); await breath(); C.page(n,pic); await C.done(); pic.close?.(); } C.page('V',letter()); await breath(); C.page('board',board()); await breath(); };
-  await art(); C.onrestored=async()=>{ while(!C.start()) await rest(20); await art(); };
+  const art=async()=>{ await C.room(breath); await breath(); await C.weaveThreads(breath); await breath(); for(const [n,src] of [['site','modern/media/house-page.webp'],['phone','modern/media/phone-page.webp'],['silk','assets/images/copper.jpg']]){ const pic=await picture(src); await breath(); C.page(n,pic); await C.done(); pic.close?.(); } C.page('V',letter()); await breath(); C.page('board',board()); await breath(); };
+  await art(); C.onrestored=async()=>{ live=false; while(!C.start()) await rest(20); await art(); live=true; };
   // every shape is drawn once beforehand, so that nothing has to be worked out later, and timed
   live=true; measure(); air=AIR(); C.resize(); const px=new Uint8Array(4), now=q, time=n=>{ const a=performance.now(); q=n; still(n); C.gl.readPixels(0,0,1,1,C.gl.RGBA,C.gl.UNSIGNED_BYTE,px); return performance.now()-a; };
   for(const n of [0,.3,.8,1,1.7,2.4,3,3.5,4]){ still(n); await C.done(); await breath(); }

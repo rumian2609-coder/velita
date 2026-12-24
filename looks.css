@@ -76,6 +76,7 @@
 /* Changing looks: the new one opens out of the switch, with a rim of liquid copper in front (see looks.js) */
 #toModern[aria-busy=true]{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{opacity:.45}}
 #gl,#rim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+#gl{height:100lvh}/* so that nothing is redrawn at another size when a phone hides its address bar */
 #rim{z-index:50}.turning #rim{display:block;view-transition-name:rim}
 ::view-transition-old(root),::view-transition-new(root),::view-transition-old(rim),::view-transition-new(rim),::view-transition-group(rim){animation:none;mix-blend-mode:normal}
 ::view-transition-old(rim){display:none}

@@ -57,32 +57,32 @@ class Copper{
 
   /* ---------- what the copper reflects ---------- */
   // A dark studio with lamps, worked out once. Smaller and softer copies serve rough copper and sharp bends.
-  room(){
+  async room(pause){ // pause: lets the page do something in between
     const gl=this.gl, w=512, h=256, a=new Float32Array(w*h*3), soft=(x,e0,e1)=>{const k=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return k*k*(3-2*k)};
     const box=(az,el,az0,el0,aw,eh,s)=>{ let d=Math.abs(az-az0); d=Math.min(d,2*Math.PI-d); return soft(d,aw+s,aw-s)*soft(Math.abs(el-el0),eh+s,eh-s); };
     // where, how wide and high, how soft, colour. az: 0 right, 90 behind the viewer, 180 left, 270 in front of them
     const D=Math.PI/180, lamps=[[96,10,64,22,16,[.34,.16,.085]],[128,46,26,15,5,[5.4,3.9,2.7]],[62,24,5,34,2.5,[3.4,3.3,3.5]],[205,16,30,7,6,[4.2,1.9,.75]],[335,20,24,18,12,[3.6,1.35,.42]],[98,70,60,5,3,[4.6,3.2,2.2]],[160,-26,46,8,7,[1.25,.3,.08]],[20,-20,30,7,6,[.95,.2,.05]],
       ...[0,1,2,3].map(i=>[238+i*9,20,2,22,1.2,[2.3,1.25,.62]]),[275,38,16,3,2,[3.2,2.2,1.5]]].map(([x,y,aw,eh,s,c])=>[x*D,y*D,aw*D,eh*D,s*D,c]);
-    for(let j=0,n=0;j<h;j++){ const el=Math.PI*(.5-(j+.5)/h);
+    for(let j=0,n=0;j<h;j++){ if(j%24===23) await pause(); const el=Math.PI*(.5-(j+.5)/h);
       for(let i=0;i<w;i++,n+=3){ const az=((i+.5)/w-.5)*2*Math.PI, A=az<0?az+2*Math.PI:az, up=Math.max(0,Math.sin(el)), low=Math.max(0,-Math.sin(el)), line=Math.exp(-Math.abs(el)*7);
         let r=.022+.05*up+.10*line+.02*low, g=.0075+.018*up+.030*line+.0022*low, b=.004+.010*up+.010*line+.0006*low;
         for(const [x,y,aw,eh,s,c] of lamps){ const k=box(A,el,x,y,aw,eh,s); if(k>0){ r+=c[0]*k; g+=c[1]*k; b+=c[2]*k; } }
         a[n]=r; a[n+1]=g; a[n+2]=b; } }
-    this.env=this.texture(); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
-    let W=w,H=h,px=a; for(let l=0;;l++){
-      gl.texImage2D(gl.TEXTURE_2D,l,gl.RGB9_E5,W,H,0,gl.RGB,gl.FLOAT,px); if(W===1&&H===1) break;
+    const copies=[]; let W=w,H=h,px=a; for(let l=0;;l++){
+      copies.push([W,H,px]); if(W===1&&H===1) break;
       const nw=Math.max(1,W>>1), nh=Math.max(1,H>>1), q=new Float32Array(nw*nh*3);
       for(let y=0;y<nh;y++) for(let x=0;x<nw;x++) for(let c=0;c<3;c++){ let s=0,k=0; for(let v=-1;v<3;v++) for(let u=-1;u<3;u++){ const m=(u<0||u>1?.35:1)*(v<0||v>1?.35:1), Y=Math.min(H-1,Math.max(0,y*2+v)), X=(x*2+u+W)%W; s+=m*px[(Y*W+X)*3+c]; k+=m; } q[(y*nw+x)*3+c]=s/k; }
-      W=nw;H=nh;px=q;
+      W=nw;H=nh;px=q; if(l<3) await pause();
     }
+    this.env=this.texture(); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT); copies.forEach(([W,H,px],l)=>gl.texImage2D(gl.TEXTURE_2D,l,gl.RGB9_E5,W,H,0,gl.RGB,gl.FLOAT,px));
   }
   // fine threads for the ribbon, and clouds for the mist; both repeat without a seam
-  weaveThreads(){
+  async weaveThreads(pause){
     const gl=this.gl; let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
     const w=512,h=64, rows=[...Array(5)].map(()=>{ const v=new Float32Array(w); for(const [f,a] of [[16,.5],[48,.6],[128,.8],[256,.7]]){ const k=[...Array(f)].map(()=>rnd()-.5); for(let x=0;x<w;x++){ const p=x/w*f,i=p|0,t=p-i; v[x]+=a*(k[i]*(1-t)+k[(i+1)%f]*t); } } return v; });
-    const px=new Uint8Array(w*h*4); for(let y=0;y<h;y++){ const p=y/h*5,i=p|0,t=p-i,e=t*t*(3-2*t),A=rows[i],B=rows[(i+1)%5]; for(let x=0;x<w;x++){ const v=A[x]*(1-e)+B[x]*e, n=(x+1)%w, s=(A[n]*(1-e)+B[n]*e)-v, o=(y*w+x)*4; px[o]=128+s*120; px[o+1]=128+v*110; px[o+3]=255; } }
+    const px=new Uint8Array(w*h*4); await pause(); for(let y=0;y<h;y++){ const p=y/h*5,i=p|0,t=p-i,e=t*t*(3-2*t),A=rows[i],B=rows[(i+1)%5]; for(let x=0;x<w;x++){ const v=A[x]*(1-e)+B[x]*e, n=(x+1)%w, s=(A[n]*(1-e)+B[n]*e)-v, o=(y*w+x)*4; px[o]=128+s*120; px[o+1]=128+v*110; px[o+3]=255; } }
     this.threads1=this.texture(true,gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px); gl.generateMipmap(gl.TEXTURE_2D);
-    const m=128, c=new Uint8Array(m*m*4), f=new Float32Array(m*m); for(const [g,a] of [[4,.5],[8,.28],[16,.15],[32,.07]]){ const k=[...Array(g*g)].map(rnd); for(let y=0;y<m;y++) for(let x=0;x<m;x++){ const X=x/m*g,Y=y/m*g,i=X|0,j=Y|0,u=X-i,v=Y-j,U=u*u*(3-2*u),V=v*v*(3-2*v),i1=(i+1)%g,j1=(j+1)%g; f[y*m+x]+=a*((k[j*g+i]*(1-U)+k[j*g+i1]*U)*(1-V)+(k[j1*g+i]*(1-U)+k[j1*g+i1]*U)*V); } }
+    await pause(); const m=128, c=new Uint8Array(m*m*4), f=new Float32Array(m*m); for(const [g,a] of [[4,.5],[8,.28],[16,.15],[32,.07]]){ const k=[...Array(g*g)].map(rnd); for(let y=0;y<m;y++) for(let x=0;x<m;x++){ const X=x/m*g,Y=y/m*g,i=X|0,j=Y|0,u=X-i,v=Y-j,U=u*u*(3-2*u),V=v*v*(3-2*v),i1=(i+1)%g,j1=(j+1)%g; f[y*m+x]+=a*((k[j*g+i]*(1-U)+k[j*g+i1]*U)*(1-V)+(k[j1*g+i]*(1-U)+k[j1*g+i1]*U)*V); } }
     for(let i=0;i<m*m;i++){ c[i*4]=f[i]*255; c[i*4+3]=255; } this.mist=this.texture(true,gl.REPEAT); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,m,m,0,gl.RGBA,gl.UNSIGNED_BYTE,c); gl.generateMipmap(gl.TEXTURE_2D);
   }
 
@@ -239,7 +239,7 @@ void main(){
   float i=float(gl_InstanceID), a=at.x*2.*PI, b=at.y*PI; vec3 dir=vec3(sin(b)*cos(a),cos(b),sin(b)*sin(a)), p,n; vPart=i; vSpot=vec3(0.); vDrop=1.; vShade=1.; vBand=0.; gA=vec3(0.); gThread=vec2(0.); gShade=1.;
   if(uBead>0.){ // beads around the copper
     float h=chance(i+3.), k=chance(i+17.), up=acos(1.-2.*chance(i+41.)), spin=i*2.39996+uTime*(.12+.2*h);
-    vec3 way=vec3(sin(up)*cos(spin),cos(up)*.62,sin(up)*sin(spin)); way.x*=way.x<0.?.55:1.; float late=clamp(uBead*(1.25+.5*k)-.5*k,0.,1.);
+    vec3 way=vec3(sin(up)*cos(spin),cos(up)*.62,sin(up)*sin(spin)); way.xy*=vec2(way.x<0.?.55:1.,way.y>0.?.5:1.); float late=clamp(uBead*(1.25+.5*k)-.5*k,0.,1.);
     p=way*(.45+(1.15+.95*k)*late)+dir*(.022+.085*h*h*h)*smoothstep(0.,.35,late)*(1.+.12*sin(uTime*2.+i+dir.y*3.)); n=dir;
   } else {
     float wa=uFrom==0?0.:1.-uM, wb=uTo==0?0.:uM; wa*=1.-uMelt; wb*=1.-uMelt; float wd=1.-wa-wb; p=n=vec3(0.); vShade=0.; vec3 q,m;
@@ -283,8 +283,8 @@ void main(){
   if(uPage==5&&uShown>0.&&vSpot.z>.5){ // the icon: guides on the base, a picture on the middle, and glass with the letter on top
     vec2 s=vSpot.xy*.5+.5; s.y=1.-s.y;
     if(vPart<.5){ vec2 g=abs(fract(s*8.6-.3)-.5); float w=fwidth(s.x)*8.6, o=length(vSpot.xy), l=max(smoothstep(w,0.,min(g.x,g.y)-0.)*.35,max(smoothstep(.012,.004,abs(o-.84)),smoothstep(.012,.004,abs(o-.52)))); c=mix(c*.8,vec3(3.,2.1,1.4),l*.5*uOpen); }
-    else if(vPart<1.5){ vec3 y=texture(uScreen,s*vec2(.5,.8)+vec2(.42,.1)).rgb; y*=y; if(uFinish==1) y=vec3(.8,.66,.5)+(y-.2)*.35; if(uFinish==2) y=vec3(dot(y,vec3(.35)))*vec3(.55,.6,.9); c=y*1.25+light*(.05+.5*fr)*.5; }
-    else { float v=textureLod(uOver,s,max(0.,log2(fwidth(s.x)*512.))).r, edge=smoothstep(.93,1.,max(abs(vSpot.x),abs(vSpot.y))); vec3 gold=uFinish==1?vec3(.36,.1,.04):vec3(1.,.8,.56); vec3 g=light*(.1+.8*fr)+vec3(.5,.3,.18)*edge*.4; a=mix(.1+.75*fr+.25*edge+.2*uOpen*.4,1.,v); c=mix(g,gold*(.42+light*.6),v); hot*=v; }
+    else if(vPart<1.5){ vec3 y=texture(uScreen,s*vec2(.5,.8)+vec2(.42,.1)).rgb; y*=y; if(uFinish==1) y=vec3(.50,.39,.29)+(y-.12)*.5; if(uFinish==2) y=vec3(dot(y,vec3(.35)))*vec3(.55,.6,.9); c=y*1.25+light*(uFinish==1?.02+.3*fr:.05+.5*fr)*.5; }
+    else { float v=textureLod(uOver,s,max(0.,log2(fwidth(s.x)*512.))).r, edge=smoothstep(.93,1.,max(abs(vSpot.x),abs(vSpot.y))); vec3 gold=uFinish==1?vec3(.36,.1,.04):vec3(1.,.8,.56); vec3 g=light*(.1+.8*fr)*(uFinish==1?.4:1.)+vec3(.5,.3,.18)*edge*.4; a=mix(.1+.75*fr+.25*edge+.2*uOpen*.4,1.,v); c=mix(g,gold*(.42+light*.6),v); hot*=v; }
   } else if(uShown>0.&&vSpot.z>.5){ // what the website, the phone and the board show
     vec2 h=uPage==1?vec2(1.505,.955):uPage==2?vec2(.5,1.06):vec2(1.455,1.015), k=abs(vSpot.xy)-h; float e=uPage==2?.12:.06; k+=e;
     float edge=length(max(k,0.))+min(max(k.x,k.y),0.)-e, w=max(fwidth(edge),1e-4), inside=1.-smoothstep(-w,w*.4,edge);

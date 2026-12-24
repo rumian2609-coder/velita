@@ -10,7 +10,7 @@
 .modern:not(.pictures) :is(.hero,.demo,.contact){background:none}
 .modern:not(.pictures) :is(.stage,.hall,.closeup,.model .object){visibility:hidden}
 .modern:not(.pictures) :is(.stage *,.hall *,.plinth,.presented .model){animation:none!important}
-.modern:not(.pictures) .visual{background:none;isolation:auto}.modern:not(.pictures) .visual::before,.modern:not(.pictures) .visual>*{visibility:hidden}
+.modern:not(.pictures) .triptych .visual{background:none;isolation:auto}.modern:not(.pictures) .triptych .visual::before,.modern:not(.pictures) .triptych .visual>*{visibility:hidden}
 .modern :is(.paper,.plinth){visibility:hidden}
 
 .modern :is(.collection,#studio){background:none;color:var(--paper)}
@@ -25,5 +25,5 @@
 .modern :is(.hero,.demo,.studio,.contact) p{text-shadow:0 0 22px #0b0402}
 
 .modern #enquiry{background:#1c0c07;color:var(--paper);color-scheme:dark}.modern #enquiry em,.modern #compose{color:#ffb987}
-.modern #enquiry :is(select,input,textarea){color:var(--paper);border-color:#ffdcbd66}.modern #enquiry option{background:#1c0c07}.modern #enquiry ::placeholder{color:#b89582}
+.modern #enquiry :is(select,input,textarea){color:var(--paper);border-color:#ffdcbd66}.modern #enquiry select{background-color:#1c0c07}.modern #enquiry option{background:#1c0c07}.modern #enquiry .review{color:#e6cdbb;border-color:#ffb987}.modern #enquiry .review strong{color:var(--paper)}.modern #enquiry ::placeholder{color:#b89582}
 .modern #enquiry :focus-visible{outline-color:#ffb987}
