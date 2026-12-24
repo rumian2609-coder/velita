@@ -1,17 +1,17 @@
 /* Two looks of one page. Every word keeps its place; only what is around the words changes.
-   The new look opens out of the switch like a drop, with a rim of liquid copper around it. */
+   The new look opens out of the switch like a drop, with a rim of liquid copper around it.
+   For now visitors only get Classic. Modern and the switch are there at /modern/ (index.html then gives <html> the class looks-on). */
 (() => {
   'use strict';
-  const $=sel=>document.querySelector(sel), root=document.documentElement, buttons={classic:$('#toClassic'),modern:$('#toModern')}, rim=$('#rim');
+  const $=sel=>document.querySelector(sel), root=document.documentElement;
+  if(!root.classList.contains('looks-on'))return;
+  const buttons={classic:$('#toClassic'),modern:$('#toModern')}, rim=$('#rim');
   const calm=matchMedia('(prefers-reduced-motion:reduce)'), rest=ms=>new Promise(done=>setTimeout(done,ms));
-  const remember=look=>{try{localStorage.setItem('velita-look',look)}catch{}};
-  let look='classic',busy=false,world;
+  let look='modern',busy=false,world;
 
-  // The living copper of Modern, fetched as soon as this page has nothing else to do.
+  // The living copper of Modern.
   const script=src=>new Promise((done,fail)=>{const s=document.createElement('script');s.src=src;s.onload=done;s.onerror=()=>fail(Error(src+' did not load'));document.head.append(s)});
   const load=()=>world??=script('modern/copper.js?v=80e33685eb').then(()=>script('modern/modern.js?v=a1059c40d8')).then(()=>window.velitaModern.load()).catch(()=>{root.classList.add('pictures');return false});
-  for(const type of ['pointerenter','touchstart','focus'])buttons.modern.addEventListener(type,load,{passive:true});
-  if(!navigator.connection?.saveData)addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback??setTimeout)(load),2500));
 
   function dress(to,fresh){
     look=to;const modern=to==='modern';
@@ -47,7 +47,6 @@ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float s
     try{
       if(to==='modern'){button.setAttribute('aria-busy','true');await Promise.race([load(),rest(9000)])}
       if(document.querySelector('#mast.expanded'))$('#toggle').click();
-      remember(to);
       if(calm.matches||!document.startViewTransition){dress(to);return}
       const b=button.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,far=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))*1.12;
       const sharp=Math.min(devicePixelRatio||1,1.5);rim.width=innerWidth*sharp;rim.height=innerHeight*sharp;lip??=makeLip()??(()=>{});
@@ -61,9 +60,7 @@ c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float s
     finally{root.classList.remove('turning');button.removeAttribute('aria-busy');busy=false}
   }
   for(const to in buttons)buttons[to].onclick=()=>change(to);
-  // Someone who chose Modern before gets it straight away; its copper follows as soon as it is ready.
-  if(root.classList.contains('modern')){
-    for(const name in buttons)buttons[name].setAttribute('aria-pressed',String(name==='modern'));look='modern';
-    load().then(()=>{if(look==='modern')dress('modern',true)});
-  }
+  // The page opens in Modern straight away; its copper follows as soon as it is ready.
+  for(const name in buttons)buttons[name].setAttribute('aria-pressed',String(name===look));
+  load().then(()=>{if(look==='modern')dress('modern',true)});
 })();

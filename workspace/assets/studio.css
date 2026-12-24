@@ -28,7 +28,7 @@
 .preview[data-state=error]{color:#a73527;background:#fcedea}
 .preview[data-state=ok]{background:#f6f0e9;border-color:var(--line);color:#75513c}
 @media(min-width:691px){
- .links-grid>div:first-child .link-section{height:calc(100% - var(--gap));display:grid;grid-template-rows:auto repeat(5,1fr)}
+ .links-grid>div:first-child .link-section{height:calc(100% - var(--gap));display:grid;grid-template-rows:auto repeat(6,1fr)}
  .links-grid>div:first-child .page-link a{align-self:stretch}
 }
 @media(max-width:690px){.links-grid{display:block}.shortcuts>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}.shortcuts button{gap:7px;font-size:13px}.shortcuts button svg:last-child{display:none}}
