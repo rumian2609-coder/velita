@@ -21,9 +21,9 @@
   <link rel="stylesheet" href="inside.css?v=327a00daf6">
   <link rel="stylesheet" href="work.css?v=763274b9fd">
   <link rel="stylesheet" href="demo.css?v=13fb7bfe7b">
-  <link rel="stylesheet" href="looks.css?v=917b409ae8">
+  <link rel="stylesheet" href="looks.css?v=adb4361500">
   <link rel="stylesheet" href="modern/modern.css?v=1707079564">
-  <script>try{if(localStorage.getItem('velita-look')==='modern')document.documentElement.classList.add('modern')}catch{}</script>
+  <script>if(new URLSearchParams(location.search).get('look')==='modern')document.documentElement.classList.add('modern','looks-on')/* visitors get Classic; /modern/ opens Modern, with the switch */</script>
 </head>
 <body>
   <canvas id="gl" aria-hidden="true"></canvas>
@@ -411,6 +411,6 @@
   <script src="inside.js?v=3f7053a939"></script>
   <script src="work.js?v=5faf991570"></script>
   <script src="demo.js?v=910849c597"></script>
-  <script src="looks.js?v=3041459eb5"></script>
+  <script src="looks.js?v=69d69a55c9"></script>
 </body>
 </html>

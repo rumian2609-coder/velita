@@ -764,7 +764,7 @@ function blank(iconName,title,desc,action){
 
 const siteBase='https://www.velita.co/'
 const destinations=[
- ['Home','#home','Velita'],['Studio','#studio','Velita'],['Work','#work','Velita'],['Contact','#contact','Velita'],['404 page','404.html','Velita'],
+ ['Home','#home','Velita'],['Modern homepage','modern/','Velita'],['Studio','#studio','Velita'],['Work','#work','Velita'],['Contact','#contact','Velita'],['404 page','404.html','Velita'],
  ['App privacy policy','app-privacy/','App & legal'],['Delete account','delete-account/','App & legal'],
  ['Workspace sign-in','workspace/','Workspace access'],['Previous records','workspace/archive/','Workspace access']
 ]
