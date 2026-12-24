@@ -1,126 +1,69 @@
-/* Two looks. Classic is this page. Modern lives in /modern/ and is shown over it in a frame, so switching keeps your place.
-   The two talk through messages: Modern says when it is ready, awake or wants to switch, and is told to wake or sleep. */
+/* Two looks of one page. Every word keeps its place; only what is around the words changes.
+   The new look opens out of the switch like a drop, with a rim of liquid copper around it. */
 (() => {
   'use strict';
-  const $=sel=>document.querySelector(sel);
-  const root=document.documentElement, frame=$('#modern'), over=$('#over'), rim=$('#rim'), button=$('#toModern');
-  const classic=[$('#mast'),$('#main'),$('#contact')];
-  const parts=['home','work','demo','studio','contact'].map(id=>document.getElementById(id));
-  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  const $=sel=>document.querySelector(sel), root=document.documentElement, buttons={classic:$('#toClassic'),modern:$('#toModern')}, rim=$('#rim');
+  const calm=matchMedia('(prefers-reduced-motion:reduce)'), rest=ms=>new Promise(done=>setTimeout(done,ms));
   const remember=look=>{try{localStorage.setItem('velita-look',look)}catch{}};
-  const tell=message=>frame.contentWindow.postMessage(message,location.origin);
-  const here=()=>{let at='home';for(const part of parts)if(part.getBoundingClientRect().top<=innerHeight*.45)at=part.id;return at};
-  let look='classic',busy=false,when={};
+  let look='classic',busy=false,world;
 
-  // Modern is only fetched once someone is likely to want it.
-  function load(){if(!frame.getAttribute('src'))frame.src='modern/?v=6710e263a7'}
-  for(const type of ['pointerenter','touchstart','focus'])button.addEventListener(type,load,{passive:true});
-  const heard={},hear=name=>heard[name]??=new Promise(done=>{when[name]=done});
-  const within=(promise,ms)=>Promise.race([promise,new Promise((_,late)=>setTimeout(late,ms,Error('Modern did not load')))]);
+  // The living copper of Modern, fetched as soon as this page has nothing else to do.
+  const script=src=>new Promise((done,fail)=>{const s=document.createElement('script');s.src=src;s.onload=done;s.onerror=()=>fail(Error(src+' did not load'));document.head.append(s)});
+  const load=()=>world??=script('modern/copper.js?v=80e33685eb').then(()=>script('modern/modern.js?v=a1059c40d8')).then(()=>window.velitaModern.load()).catch(()=>{root.classList.add('pictures');return false});
+  for(const type of ['pointerenter','touchstart','focus'])buttons.modern.addEventListener(type,load,{passive:true});
+  if(!navigator.connection?.saveData)addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback??setTimeout)(load),2500));
 
-  /* The spill */
-  const paint=rim.getContext('2d'),wait=n=>new Promise(done=>requestAnimationFrame(()=>n>1?wait(n-1).then(done):done()));
-  const beads=Array.from({length:7},(_,i)=>({angle:i*.9+.4,size:5+(i*37%13),reach:34+(i*53%46)}));
-  let copper,bead;
-  function ready(){
-    const d=Math.min(devicePixelRatio||1,1.5),w=innerWidth,h=innerHeight;
-    rim.width=w*d;rim.height=h*d;paint.scale(d,d);
-    copper=paint.createLinearGradient(0,0,w,h);
-    ['#ffd9b5','#c4561f','#ffb582','#5c1c08','#f08a4a','#ffe2c4'].forEach((c,i)=>copper.addColorStop([0,.25,.45,.62,.8,1][i],c));
-    bead=paint.createRadialGradient(-.3,-.4,0,-.3,-.4,1.6);
-    ['#fff0df','#f08a4a','#4a1406'].forEach((c,i)=>bead.addColorStop([0,.3,1][i],c));
-    rim.classList.add('on');
-  }
-  // A closed, wobbling outline around the point that was pressed.
-  function blob(x,y,radius,t){
-    const n=36,wobble=Math.min(1,radius/160)*Math.min(34,radius*.09),p=[];
-    for(let i=0;i<n;i++){
-      const a=i/n*Math.PI*2,r=Math.max(0,radius+wobble*(Math.sin(a*3+t*2.1)+.7*Math.sin(a*5-t*2.8)+.45*Math.sin(a*9+t*3.7)));
-      p.push([x+Math.cos(a)*r,y+Math.sin(a)*r]);
-    }
-    let d='M'+p[0].map(v=>v.toFixed(1));
-    for(let i=0;i<n;i++){
-      const [a,b,c,e]=[-1,0,1,2].map(k=>p[(i+k+n)%n]);
-      d+='C'+[b[0]+(c[0]-a[0])/6,b[1]+(c[1]-a[1])/6,c[0]-(e[0]-b[0])/6,c[1]-(e[1]-b[1])/6,c[0],c[1]].map(v=>v.toFixed(1));
-    }
-    return d+'Z';
-  }
-  function outline({x,y},radius,t,burst){
-    paint.clearRect(0,0,innerWidth,innerHeight);
-    paint.lineWidth=22;paint.strokeStyle=copper;paint.stroke(new Path2D(blob(x,y,radius,t)));
-    paint.lineWidth=2.5;paint.strokeStyle='#fff1e0bf';paint.stroke(new Path2D(blob(x,y,Math.max(0,radius-6),t)));
-    if(burst)for(const one of beads){
-      const r=radius+one.reach*Math.sin(Math.min(1,burst*1.5)*Math.PI*.9)+10,a=one.angle+burst*.25,size=one.size*Math.min(1,radius/90);
-      paint.save();paint.translate(x+Math.cos(a)*r,y+Math.sin(a)*r);paint.scale(size,size);
-      paint.fillStyle=bead;paint.beginPath();paint.arc(0,0,1,0,7);paint.fill();paint.restore();
-    }
-  }
-  // Runs step(seconds) for every picture until it returns true. A late picture never makes the movement jump ahead.
-  function play(step){
-    return new Promise(done=>{
-      let t=0,last=0;
-      requestAnimationFrame(function next(now){
-        t+=last?Math.min(now-last,34)/1000:0;last=now;
-        step(t)?done():requestAnimationFrame(next);
-      });
-    });
-  }
-  // A drop gathers under the finger while Modern gets ready. Returns a function that lets go of it.
-  function gather(at){
-    let held=true;
-    ready();
-    play(t=>{if(held)outline(at,Math.min(1,t*4)*(13+2*Math.sin(t*6)),t,0);return !held});
-    return ()=>{held=false};
-  }
-  // Opens Modern's frame from the pressed point, or opens a hole in it to show Classic.
-  function spill(at,hole){
-    const w=innerWidth,h=innerHeight,far=Math.hypot(Math.max(at.x,w-at.x),Math.max(at.y,h-at.y))+70,left=over.offsetLeft;
-    ready();
-    return play(t=>{
-      const k=Math.min(1,t/1.25),eased=k<.5?4*k*k*k:1-(-2*k+2)**3/2,radius=far*(.02+.98*eased),shape=blob(at.x-left,at.y,radius,k*3);
-      over.style.clipPath=hole?`path(evenodd,"M-9 -9H${w+9}V${h+9}H-9Z${shape}")`:`path("${shape}")`;
-      outline(at,radius,k*3,k);
-      return k===1;
-    }).then(()=>rim.classList.remove('on'));
+  function dress(to,fresh){
+    look=to;const modern=to==='modern';
+    root.classList.toggle('modern',modern);
+    for(const name in buttons)buttons[name].setAttribute('aria-pressed',String(name===to));
+    if(modern){window.velitaModern?.enter(fresh);root.classList.toggle('living',!!window.velitaModern?.live)}
+    else{window.velitaModern?.leave();root.classList.remove('living')}
+    dispatchEvent(new Event('velita-look'));
   }
 
-  async function toModern(at){
-    if(busy||look==='modern')return;
-    busy=true;load();
-    const letGo=at&&!calm.matches?gather(at):()=>{},sound=!!window.velitaSound?.on,place=at?here():location.hash.slice(1);
+  // The edge of the opening: a circle that wobbles like a drop. The page and its rim use the same numbers.
+  const TIME=1050,edge=(a,k)=>1+(1-k)*(.10*Math.sin(3*a+k*5)+.06*Math.sin(5*a-k*7)+.03*Math.sin(8*a+k*9));
+  const grow=k=>{const e=k<.5?2*k*k:1-(2-2*k)**2/2;return .15*k+.85*e};
+  let lip;
+  function makeLip(){
+    const gl=rim.getContext('webgl',{premultipliedAlpha:true,antialias:false});if(!gl)return null;
+    const p=gl.createProgram();
+    for(const [type,src] of [[gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],[gl.FRAGMENT_SHADER,`precision highp float;uniform vec3 at;uniform vec2 band;uniform float k,flip;
+float edge(float a){return 1.+(1.-k)*(.10*sin(3.*a+k*5.)+.06*sin(5.*a-k*7.)+.03*sin(8.*a+k*9.));}
+vec3 room(vec3 r){float s=.12*sin(r.x*3.+k*4.);return mix(vec3(.02,.005,.002),vec3(.16,.05,.02),smoothstep(-.6,.8,r.y))+vec3(2.8,2.,1.35)*smoothstep(.2,.02,abs(r.y-.5-s))+vec3(1.9,.6,.18)*smoothstep(.3,.0,abs(r.y+.36+s))+vec3(1.,1.05,1.2)*smoothstep(.14,.0,abs(r.x-.7+.2*r.y));}
+void main(){vec2 d=vec2(gl_FragCoord.x,flip-gl_FragCoord.y)-at.xy;float r=length(d),a=atan(d.y,d.x),w=band.x*(1.+.45*sin(a*4.+k*11.)*sin(a*2.-k*6.)),x=(r-at.z*edge(a))/w;
+if(abs(x)>=1.9){gl_FragColor=vec4(0.);return;}float dark=.42*(1.-smoothstep(.6,1.9,abs(x)));if(abs(x)>=1.){gl_FragColor=vec4(0.,0.,0.,dark*band.y);return;}
+vec2 o=d/max(r,1.);vec3 n=normalize(vec3(o.x*x,-o.y*x,sqrt(1.-x*x)*.9)),l=reflect(vec3(0.,0.,-1.),n);float f=pow(1.-n.z,4.);vec3 c=room(l)*mix(vec3(1.,.5,.3),vec3(1.),f*.6);
+c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));float s=(1.-smoothstep(1.-2./w,1.,abs(x)))*band.y;gl_FragColor=vec4(c*s,s+(1.-s)*dark*band.y);}`]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(p,s)}
+    gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;gl.useProgram(p);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(p,0,'a');gl.vertexAttribPointer(gl.getAttribLocation(p,'a'),2,gl.FLOAT,false,0,0);
+    const u=n=>gl.getUniformLocation(p,n),at=u('at'),band=u('band'),k=u('k'),flip=u('flip');
+    return (x,y,far,t)=>{const d=rim.width/innerWidth,g=grow(t);gl.viewport(0,0,rim.width,rim.height);gl.uniform3f(at,x*d,y*d,far*g*d);gl.uniform2f(band,Math.max(3,Math.min(innerWidth,innerHeight)*.045*Math.sin(Math.PI*Math.min(1,.12+t*.95))**.6)*d,Math.min(1,t*14));gl.uniform1f(k,g);gl.uniform1f(flip,rim.height);gl.drawArrays(gl.TRIANGLES,0,3)};
+  }
+  async function change(to){
+    if(busy||look===to)return;
+    busy=true;const button=buttons[to];
     try{
-      // On a first visit to the page in Modern its text can show at once; a switch waits for the copper too.
-      await within(hear(at?'ready':'loaded'),at?15000:6000);
-      heard.awake=null;const awake=hear('awake');
-      tell({velita:'wake',at:parts.some(p=>p.id===place)?place:'home',sound,safe:parseFloat(getComputedStyle(rim).scrollMarginBottom)||0});
-      await within(awake,6000);
-      if($('#mast').classList.contains('expanded'))$('#toggle').click();
-      if(sound)window.velitaSound.set(false);
-      // both pages are given a moment to be painted before anything moves
-      if(at&&!calm.matches){root.classList.add('switching');over.style.clipPath='circle(1px at 0 0)';over.classList.add('shown');await wait(3);letGo();await spill(at,false);over.style.clipPath=''}
-      over.classList.add('shown');rim.classList.remove('on');
-      look='modern';root.classList.add('modern-on');classic.forEach(el=>{el.inert=true});
-      remember('modern');if(!frame.inert)frame.focus();
-    }catch{letGo();rim.classList.remove('on');tell({velita:'sleep'})}
-    root.classList.remove('modern-first','switching');busy=false;
+      if(to==='modern'){button.setAttribute('aria-busy','true');await Promise.race([load(),rest(9000)])}
+      if(document.querySelector('#mast.expanded'))$('#toggle').click();
+      remember(to);
+      if(calm.matches||!document.startViewTransition){dress(to);return}
+      const b=button.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,far=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))*1.12;
+      const sharp=Math.min(devicePixelRatio||1,1.5);rim.width=innerWidth*sharp;rim.height=innerHeight*sharp;lip??=makeLip()??(()=>{});
+      root.classList.add('turning');lip(x,y,far,0);
+      const turn=document.startViewTransition(()=>dress(to));await turn.ready;
+      const shape=t=>{const k=grow(t),out=[];for(let i=0;i<72;i++){const a=i/72*2*Math.PI,r=far*k*edge(a,k);out.push(`${(x+Math.cos(a)*r).toFixed(1)}px ${(y+Math.sin(a)*r).toFixed(1)}px`)}return `polygon(${out.join()})`};
+      const show=root.animate({clipPath:Array.from({length:33},(_,i)=>shape(i/32))},{duration:TIME,pseudoElement:'::view-transition-new(root)',fill:'both'});
+      (function follow(){const t=(show.currentTime??TIME)/TIME;if(t<1&&show.playState!=='finished')requestAnimationFrame(follow);lip(x,y,far,Math.min(1,t))})();
+      await turn.finished;
+    }catch(e){if(look!==to)dress(to)}
+    finally{root.classList.remove('turning');button.removeAttribute('aria-busy');busy=false}
   }
-  async function toClassic({x,y,at,sound}){
-    if(busy||look==='classic')return;
-    busy=true;look='classic';
-    root.classList.add('switching');root.classList.remove('modern-on');classic.forEach(el=>{el.inert=false});
-    const part=document.getElementById(at);
-    scrollTo({top:!part||at==='home'?0:part.getBoundingClientRect().top+scrollY,behavior:'instant'});
-    dispatchEvent(new Event('resize'));
-    tell({velita:'sleep'});if(sound)window.velitaSound?.set(true);
-    if(!calm.matches){await wait(3);await spill({x:x+over.offsetLeft,y},true)}
-    over.classList.remove('shown');over.style.clipPath='';root.classList.remove('switching');dispatchEvent(new Event('resize'));
-    remember('classic');button.focus({preventScroll:true});busy=false;
+  for(const to in buttons)buttons[to].onclick=()=>change(to);
+  // Someone who chose Modern before gets it straight away; its copper follows as soon as it is ready.
+  if(root.classList.contains('modern')){
+    for(const name in buttons)buttons[name].setAttribute('aria-pressed',String(name==='modern'));look='modern';
+    load().then(()=>{if(look==='modern')dress('modern',true)});
   }
-  button.onclick=()=>{const r=button.getBoundingClientRect();toModern({x:r.left+r.width/2,y:r.top+r.height/2})};
-  addEventListener('message',e=>{
-    if(e.origin!==location.origin||e.source!==frame.contentWindow||!e.data?.velita)return;
-    if(e.data.velita==='classic')toClassic(e.data);
-    else{hear(e.data.velita);when[e.data.velita]()}
-  });
-  if(root.classList.contains('modern-first'))toModern();
 })();

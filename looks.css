@@ -1,4 +1,4 @@
-/* Velita has two looks. Classic is this page; Modern is the page in /modern/, shown over it in a frame. */
+/* Velita has two looks on one page. Classic is the page as it is; modern/modern.css gives the same page its Modern look. */
 /* The switch between them */
 .looks{display:flex;padding:3px;border-radius:99px;border:1px solid;border-color:color-mix(in srgb,currentColor 32%,transparent);font-size:.9rem;font-weight:600;background:color-mix(in srgb,currentColor 7%,transparent)}
 .looks button{min-height:38px;padding:0 .95rem;border-radius:99px}
@@ -24,7 +24,6 @@
 .ribbon .sheen img{transform:translateX(100%);animation:stay 9s 1.4s cubic-bezier(.45,0,.55,1) infinite;will-change:transform}
 @keyframes travel{0%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}
 @keyframes stay{0%{transform:translateX(100%)}65%,100%{transform:translateX(-100%)}}
-.modern-on .sheen,.modern-on .sheen img,.switching .sheen,.switching .sheen img{animation-play-state:paused}
 /* The next section slides over the opening like a sheet */
 .collection{border-radius:clamp(26px,3vw,48px) clamp(26px,3vw,48px) 0 0}
 .triptych .visual{border-radius:clamp(16px,1.5vw,26px)}
@@ -74,13 +73,10 @@
 @media(max-width:365px){.looks button{padding:0 .55rem}.signature{font-size:2.1rem}.tools{gap:.6rem}}
 @media(prefers-reduced-motion:reduce){.ribbon .sheen{display:none}}
 
-/* Modern, over the page. Its frame opens and closes through a spill of copper, drawn in #rim. */
-/* The clipping is on a box around the frame, because Safari doesn't show a frame that is itself clipped. */
-#over{position:fixed;top:0;left:env(safe-area-inset-left);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:100%;background:#120604;z-index:40;visibility:hidden}
-#over.shown{visibility:visible}
-#modern{display:block;width:100%;height:100%;border:0}
-#rim{position:fixed;inset:0;width:100%;height:100%;z-index:45;pointer-events:none;display:none;scroll-margin-bottom:env(safe-area-inset-bottom)} /* looks.js reads the margin */
-#rim.on{display:block}
-.modern-on,.modern-first{overflow:hidden;background:#120604}
-.modern-on body,.modern-first body{background:#120604}
-.modern-on :is(#mast,#main,#contact,.skip),.modern-first :is(#mast,#main,#contact,.skip){visibility:hidden}
+/* Changing looks: the new one opens out of the switch, with a rim of liquid copper in front (see looks.js) */
+#toModern[aria-busy=true]{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{opacity:.45}}
+#gl,#rim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+#gl{height:100lvh}/* so that nothing is redrawn at another size when a phone hides its address bar */
+#rim{z-index:50}.turning #rim{display:block;view-transition-name:rim}
+::view-transition-old(root),::view-transition-new(root),::view-transition-old(rim),::view-transition-new(rim),::view-transition-group(rim){animation:none;mix-blend-mode:normal}
+::view-transition-old(rim){display:none}
