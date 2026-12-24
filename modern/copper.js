@@ -15,8 +15,8 @@ class Copper{
     const gl=this.gl; this.par=gl.getExtension('KHR_parallel_shader_compile'); this.fine=gl.getExtension('EXT_texture_filter_anisotropic');
     const make=(vert,frag)=>{ const p=gl.createProgram(); p.parts=[[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]].map(([t,src])=>{const s=gl.createShader(t);gl.shaderSource(s,'#version 300 es\nprecision highp float;\nprecision highp int;\n'+src);gl.compileShader(s);gl.attachShader(p,s);return s}); gl.linkProgram(p); return p; };
     const S=Copper.SHADERS;
-    this.p={metal:make(S.onto+S.liquid+S.metalV,S.light+S.metalF),sky:make(S.fullV,S.light+S.sky+S.skyF),lake:make(S.fullV,S.light+S.sky+S.lakeF),niche:make(S.onto+S.nicheV,S.light+S.nicheF),
-      gate:make(S.onto+S.gateV,S.light+S.gateF),mote:make(S.onto+S.moteV,S.moteF),blur:make(S.fullV,S.blurF),lines:make(S.linesV,S.linesF)};
+    this.p={metal:make(S.onto+S.liquid+S.metalV,S.light+S.metalF),cut:make(S.onto+S.liquid+S.metalV,'#define CUT\n'+S.light+S.metalF),sky:make(S.fullV,S.light+S.sky+S.skyF),lake:make(S.fullV,S.light+S.sky+S.lakeF),niche:make(S.onto+S.nicheV,S.light+S.nicheF),
+      gate:make(S.onto+S.gateV,S.light+S.gateF),mote:make(S.onto+S.moteV,S.moteF),blur:make(S.fullV,S.blurF),lay:make(S.fullV,S.light+S.layF),lines:make(S.linesV,S.linesF)};
   }
   // true once the graphics card has the programs; asking earlier would hold up the page
   start(){
@@ -32,7 +32,7 @@ class Copper{
     this.none=gl.createVertexArray(); this.pages={}; this.blank=this.texture(); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
     this.vela=this.texture(); gl.texStorage2D(gl.TEXTURE_2D,11,gl.RGBA8,1024,1024); this.frame=gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER,this.frame); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this.vela,0); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    this.soft=[0,1].map(()=>({t:this.texture(false),f:gl.createFramebuffer()})); this.deep=gl.createRenderbuffer(); this.sw=0;
+    this.soft=[0,1].map(()=>({t:this.texture(false),f:gl.createFramebuffer()})); this.back={t:this.texture(false),f:gl.createFramebuffer(),many:gl.createFramebuffer(),paint:gl.createRenderbuffer(),deep:gl.createRenderbuffer()}; this.deep=gl.createRenderbuffer(); this.sw=this.bw=0;
     gl.depthFunc(gl.LEQUAL); this.ready=true; this.resize(); return true;
   }
   // resolves once the graphics card has done everything it was given, without holding up the page
@@ -90,7 +90,12 @@ class Copper{
     const c=this.canvas; this.W=c.clientWidth||1; this.H=c.clientHeight||1;
     const d=Math.min(devicePixelRatio||1,this.sharp,Math.sqrt(5.6e6/(this.W*this.H))), w=Math.round(this.W*d), h=Math.round(this.H*d);
     if(c.width!==w||c.height!==h){ c.width=w; c.height=h; }
-    const gl=this.gl, sw=Math.round(Math.sqrt(52000*this.W/this.H)), sh=Math.round(52000/sw); if(!this.ready||sw===this.sw&&sh===this.sh) return; this.sw=sw; this.sh=sh;
+    // air and water are soft, so they are drawn with fewer dots and laid under the sharp copper
+    const gl=this.gl, k=Math.min(1,1/d), bw=Math.round(w*k), bh=Math.round(h*k); if(this.ready&&(bw!==this.bw||bh!==this.bh)){ this.bw=bw; this.bh=bh; const b=this.back, many=Math.min(4,gl.getParameter(gl.MAX_SAMPLES));
+      gl.bindTexture(gl.TEXTURE_2D,b.t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,bw,bh,0,gl.RGBA,gl.UNSIGNED_BYTE,null); gl.bindFramebuffer(gl.FRAMEBUFFER,b.f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,b.t,0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,b.many); for(const [r,form,at] of [[b.paint,gl.RGBA8,gl.COLOR_ATTACHMENT0],[b.deep,gl.DEPTH_COMPONENT16,gl.DEPTH_ATTACHMENT]]){ gl.bindRenderbuffer(gl.RENDERBUFFER,r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER,many,form,bw,bh); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,r); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null); }
+    const sw=Math.round(Math.sqrt(52000*this.W/this.H)), sh=Math.round(52000/sw); if(!this.ready||sw===this.sw&&sh===this.sh) return; this.sw=sw; this.sh=sh;
     gl.bindRenderbuffer(gl.RENDERBUFFER,this.deep); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,sw,sh);
     this.soft.forEach((s,i)=>{ gl.bindTexture(gl.TEXTURE_2D,s.t); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,sw,sh,0,gl.RGBA,gl.UNSIGNED_BYTE,null); gl.bindFramebuffer(gl.FRAMEBUFFER,s.f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,s.t,0); if(!i) gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,this.deep); }); gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   }
@@ -116,18 +121,18 @@ class Copper{
      s.niches: the three windows of the work; s.gate: the light at the end of the arches */
   draw(s){
     const gl=this.gl, c=this.canvas, aspect=c.width/c.height, lens=[Copper.VIEW/aspect,Copper.VIEW], P=this.p, ID=[1,0,0,0,1,0,0,0,1]; this.now=null;
-    if(s.items.some(o=>o.screen==='vela'&&o.shown>0)) this.threads(s.t);
+    if(s.items.some(o=>o.screen==='vela'&&o.shown>0)&&(this.odd=!this.odd)) this.threads(s.t);
     this.bind(2,this.env); this.bind(3,this.threads1); this.bind(4,this.mist);
     const units={uEnv:2,uThreads:3,uMist:4,uScreen:0,uOver:1}, L=s.lake&&s.lake.on>.004?s.lake:null, k=s.sky;
     const sky={...units,uLens:lens,uTime:s.t,uShift:k.shift,uGlow:k.glow,uTint:k.tint,uHaze:k.haze,uBase:k.base,uLevel:L?L.level:-9,uEnd:L?L.end:-9,uOn:L?L.on:0,uRing:L?L.ring:[0,0,0,1],uWake:L?L.wake:[0,0,0]};
     const item=(o,mirror,bloom)=>{
       const turn=[0,3,6,1,4,7,2,5,8].map(i=>o.turn[i]), kind=o.m<.5?o.from:o.to, copies=kind===5||o.from===5||o.to===5?3:1;
       this.bind(0,this.pages[o.screen]||this.blank); this.bind(1,o.screen==='vela'?this.vela:this.pages[o.over]||this.blank); if(o.screen==='vela') this.bind(0,this.pages.phone||this.blank);
-      this.set(P.metal,{...units,uLens:lens,uTime:s.t,uRot:turn,uPos:o.at,uSize:o.size,uShift:o.shift,uFrom:o.from,uTo:o.to,uM:o.m,uMelt:o.melt||0,uPress:o.press||0,uPoke:o.poke||[0,0,1,0],uPokeT:o.pokeT||0,uOpen:o.open||0,uCalm:o.calm||0,uGrow:o.grow??1,uBend:o.bend||[0,0,0,0],
+      const metal=mirror?P.cut:P.metal; this.set(metal,{...units,uLens:lens,uTime:s.t,uRot:turn,uPos:o.at,uSize:o.size,uShift:o.shift,uFrom:o.from,uTo:o.to,uM:o.m,uMelt:o.melt||0,uPress:o.press||0,uPoke:o.poke||[0,0,1,0],uPokeT:o.pokeT||0,uOpen:o.open||0,uCalm:o.calm||0,uGrow:o.grow??1,uBend:o.bend||[0,0,0,0],
         uShown:o.shown||0,uPage:kind,uBead:0,uMirror:+mirror,uWater:mirror?L.level:-99,uDim:mirror?o.mirror??1:1,uBloom:+!!bloom,uLamp:o.lamp||[0,0,0,0],uFog:o.fog||0,uFogTint:k.fog,uFinish:o.finish||0,uBright:o.bright??1});
       const net=kind===6?this.net.hall:o.from===4||o.to===4||kind===0?this.net.fine:this.net.slab;
       if(kind===5&&!mirror){ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); } this.weft(net,copies); if(!mirror) gl.disable(gl.BLEND);
-      if(o.beads>.004&&!mirror){ this.set(P.metal,{uBead:o.beads,uShown:0}); this.weft(this.net.bead,18); }
+      if(o.beads>.004&&!mirror){ this.set(metal,{uBead:o.beads,uShown:0}); this.weft(this.net.bead,18); }
     };
     const gate=(g,mirror,bloom)=>{ gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); this.quad(P.gate,{uLens:lens,uShift:g.shift,uPos:g.at,uHalf:g.half,uTime:s.t,uMirror:+mirror,uWater:L?L.level:-99,uGlow:g.on*(mirror?.8:1),uBloom:+!!bloom}); gl.disable(gl.BLEND); };
 
@@ -136,12 +141,16 @@ class Copper{
     for(const o of s.items) if(o.size>.001) item(o,false,true); if(s.gate?.on>.004) gate(s.gate,false,true);
     gl.disable(gl.DEPTH_TEST); for(const [to,from,way] of [[1,0,[1.6/this.sw,0]],[0,1,[0,1.6/this.sh]],[1,0,[3.6/this.sw,0]],[0,1,[0,3.6/this.sh]]]){ gl.bindFramebuffer(gl.FRAMEBUFFER,this.soft[to].f); this.bind(0,this.soft[from].t); this.quad(P.blur,{uPic:0,uWay:way,uMuch:1}); }
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,c.width,c.height); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthMask(false);
-    this.quad(P.sky,sky); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
-    if(L){ // everything again, upside down, and the water over it
-      if(s.gate?.on>.004) gate(s.gate,true); for(const o of s.items) if(o.wet&&o.size>.001) item(o,true);
-      gl.clear(gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); this.quad(P.lake,{...sky,uShift:L.shift}); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+    // the air, everything that stands in the water upside down, and the water over it
+    gl.viewport(0,0,this.bw,this.bh); gl.bindFramebuffer(gl.FRAMEBUFFER,this.back.many); gl.clear(gl.DEPTH_BUFFER_BIT); this.quad(P.sky,sky);
+    if(L){
+      gl.enable(gl.DEPTH_TEST); if(s.gate?.on>.004) gate(s.gate,true); for(const o of s.items) if(o.wet&&o.size>.001) item(o,true);
+      gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); this.quad(P.lake,{...sky,uShift:L.shift}); gl.disable(gl.BLEND);
     }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,this.back.many); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,this.back.f); gl.blitFramebuffer(0,0,this.bw,this.bh,0,0,this.bw,this.bh,gl.COLOR_BUFFER_BIT,gl.NEAREST); gl.invalidateFramebuffer?.(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,c.width,c.height); gl.clear(gl.DEPTH_BUFFER_BIT); gl.depthMask(false);
+    this.bind(0,this.back.t); this.quad(P.lay,{uPic:0}); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
     if(s.niches.length){ gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); for(const n of s.niches) this.quad(P.niche,{uLens:lens,uShift:[0,0],uTime:s.t,uMid:n.mid,uHalf:n.half,uRound:n.round,uTint:n.tint,uOn:n.on,uShade:n.shade,uHot:n.hot,...units}); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
     if(s.gate?.on>.004) gate(s.gate,false);
     for(const o of s.items) if(o.size>.001) item(o,false);
@@ -256,13 +265,15 @@ centroid in vec3 vP,vN,vSpot; in vec3 vA; in vec2 vThread; flat in float vPart; 
 uniform float uM,uShown,uDim,uWater,uBloom,uFog,uOpen,uBright; uniform int uFrom,uTo,uPage,uMirror,uFinish; uniform sampler2D uScreen,uOver,uThreads; uniform vec4 uLamp; uniform vec3 uFogTint;
 vec3 tint(int k){ return k==1?vec3(.78,.44,.29):k==2?vec3(.8,.44,.3):k==3?vec3(.62,.3,.18):k==4?vec3(1.,.47,.27):k==5?(vPart<.5?vec3(1.,.55,.34):vPart<1.5?(uFinish==1?vec3(1.,.86,.72):uFinish==2?vec3(.2,.21,.3):vec3(.75,.3,.15)):vec3(1.,.9,.8)):k==6?vec3(.92,.42,.22):vec3(1.,.5,.3); }
 void main(){
-  if(uMirror==1&&vP.y>uWater||uMirror==0&&uPage==6&&vP.y<uWater) discard;
+#ifdef CUT
+  if(vP.y>uWater) discard; // only for what is mirrored: anywhere else this would slow down the card
+#endif
   vec3 eye=vP-vec3(0.,0.,5.); float far=length(eye); vec3 d=eye/far, n=normalize(vN); if(uPage!=6&&!gl_FrontFacing&&dot(n,d)>0.) n=-n;
   // the picture of the room gets softer where many of its places meet in one pixel, so that sharp bends don't break into dots
   float soft=clamp(log2(max(length(fwidth(reflect(d,n))),1e-5)*70.),0.,6.), line=0.; if(vBand>.02){ vec4 t=texture(uThreads,vThread*vec2(.55,.8),.4), u=texture(uThreads,vThread*vec2(1.15,1.1)+.3,.8); line=t.g+u.g-1.; n=normalize(n+vA*(t.r+u.r-1.)*.62*vBand); }
   n=normalize(n-d*max(dot(n,d),0.)); float thick=max(dot(n,-d),0.), fr=min(pow(1.-thick,5.),.8); vec3 r=reflect(d,n);
   vec3 light;
-  if(vBand>.02){ light=vec3(0.); for(int i=0;i<5;i++){ float k=float(i)-2.; light+=room(reflect(d,normalize(n+vA*k*.06*vBand)),max(soft,1.6*vBand)); } light*=.2*(1.+.55*line*vBand); }
+  if(vBand>.02){ light=vec3(0.); for(int i=0;i<3;i++){ float k=float(i)-1.; light+=room(reflect(d,normalize(n+vA*k*.095*vBand)),max(soft,2.1*vBand)); } light*=.3333*(1.+.55*line*vBand); }
   else light=uPage==6?mix(room(r,1.4),room(n,6.),.3)*(1.-.5*smoothstep(.5,0.,n.z)):room(r,soft);
   vec3 mine=mix(mix(tint(uFrom),tint(uTo),uM),vec3(1.,.5,.3),vDrop), c=light*mix(mine,vec3(1.),fr)*uBright;
   c*=mix(mine,vec3(1.),.35+.65*vShade)*vShade; // light that went around a corner is redder and weaker
@@ -342,6 +353,7 @@ void main(){ float i=float(gl_InstanceID), big=step(39.5,i), a=chance(i), b=chan
   float z=mix(-5.+7.*c,2.+1.7*c,big), w=5.-z; vec3 p=vec3((a*2.-1.)*w/uLens.x*1.1,0.,z); p.y=(fract(b+uTime*(.004+.008*c)+uScroll*(.12+.1*c+big*.3))*2.4-1.2)*w/uLens.y; p.xy+=uLean*(z+1.)*.05; p.x+=.12*sin(uTime*.2+i);
   p.xy+=vAt*mix(.006+.012*c,.10+.16*c,big); gl_Position=onto(p-vec3(uShift*w/uLens,0.)); }`,
 moteF:`in vec2 vAt; in float vBig; uniform float uOn,uTime; out vec4 frag; void main(){ float r=length(vAt), a=mix(exp(-r*r*3.5)*.5,(1.-smoothstep(.74,1.,r))*(.022+.03*smoothstep(.2,1.,r)),vBig); if(r>1.) discard; frag=vec4(vec3(1.,.55,.28)*a*uOn,0.); }`,
+layF:`in vec2 vAt; uniform sampler2D uPic; out vec4 frag; void main(){ frag=vec4(texture(uPic,vAt*.5+.5).rgb+grain(),1.); }`,
 blurF:`in vec2 vAt; uniform sampler2D uPic; uniform vec2 uWay; uniform float uMuch; out vec4 frag;
 void main(){ vec2 s=vAt*.5+.5; if(uWay==vec2(0.)){ vec3 c=texture(uPic,s).rgb; frag=vec4(c*c*uMuch,0.); return; }
   vec3 c=texture(uPic,s).rgb*.2042; c+=(texture(uPic,s+uWay*1.407).rgb+texture(uPic,s-uWay*1.407).rgb)*.3044; c+=(texture(uPic,s+uWay*3.294).rgb+texture(uPic,s-uWay*3.294).rgb)*.0935; frag=vec4(c,1.); }`,

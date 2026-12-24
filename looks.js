@@ -9,7 +9,7 @@
 
   // The living copper of Modern, fetched as soon as this page has nothing else to do.
   const script=src=>new Promise((done,fail)=>{const s=document.createElement('script');s.src=src;s.onload=done;s.onerror=()=>fail(Error(src+' did not load'));document.head.append(s)});
-  const load=()=>world??=script('modern/copper.js?v=bdd635fb20').then(()=>script('modern/modern.js?v=a797bc4dd6')).then(()=>window.velitaModern.load()).catch(()=>{root.classList.add('pictures');return false});
+  const load=()=>world??=script('modern/copper.js?v=64d399a2a7').then(()=>script('modern/modern.js?v=a797bc4dd6')).then(()=>window.velitaModern.load()).catch(()=>{root.classList.add('pictures');return false});
   for(const type of ['pointerenter','touchstart','focus'])buttons.modern.addEventListener(type,load,{passive:true});
   if(!navigator.connection?.saveData)addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback??setTimeout)(load),2500));
 
