@@ -152,7 +152,7 @@
     const dt=Math.min(.05,(now-previous)/1000);
     previous=now;
     let more=false;
-    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),.modern-on")){
+    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),html.modern")){
       more=true;
       const f=1-Math.exp(-4.4*dt);
       mx+=(tx-mx)*f;my+=(ty-my)*f;
@@ -162,7 +162,7 @@
       camera.style.setProperty('--y',(-my*1.55+.45*Math.sin(now*.00055))+'%');
       glint.style.setProperty('--light',lx*100+'%');glint.style.setProperty('--height',ly*100+'%');
     }
-    if(velaActive&&!document.documentElement.classList.contains('modern-on')){
+    if(velaActive){
       if(!parked&&!drag){
         auto+=dt;
         const m=dt*60;
@@ -203,12 +203,26 @@
     });
     [0,2,4,3].forEach((j,i)=>voice(chord[(j+beat)%5]*2,now+[.02,1.7,3.99,5.6][i],4,.029,.045));
   }
+  // Each look has its own sound: these chords, or the low chord of Modern.
   function setSound(on){
-    clearInterval(loop);
     playing=on;
     for(const b of [sound,menuSound])b.setAttribute('aria-pressed',String(on));
     soundText.textContent=menuSound.textContent=on?'Sound on':'Sound off';
+    const modern=document.documentElement.classList.contains('modern');
+    window.velitaModern?.sound(on&&modern);
+    playChords(on&&!modern);
+  }
+  function playChords(on){
+    clearInterval(loop);
     if(on){
+      if(!ac){
+        const AudioEngine=window.AudioContext||window.webkitAudioContext;
+        ac=new AudioEngine();
+        bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination);
+        delay=ac.createDelay(2);delay.delayTime.value=.63;
+        const echo=ac.createGain();echo.gain.value=.29;
+        delay.connect(echo);echo.connect(delay);echo.connect(bus);
+      }
       ac.resume().catch(()=>{setSound(false);soundText.textContent=menuSound.textContent='Unavailable'});
       bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(.38,ac.currentTime,.25);
       bar();loop=setInterval(bar,7600);
@@ -218,27 +232,11 @@
     }
   }
   sound.onclick=()=>{
-    try{
-      if(!ac){
-        const AudioEngine=window.AudioContext||window.webkitAudioContext;
-        ac=new AudioEngine();
-        bus=ac.createGain();bus.gain.value=0;bus.connect(ac.destination);
-        delay=ac.createDelay(2);delay.delayTime.value=.63;
-        const echo=ac.createGain();echo.gain.value=.29;
-        delay.connect(echo);echo.connect(delay);echo.connect(bus);
-      }
-      setSound(!playing);
-    }catch{soundText.textContent=menuSound.textContent='Unavailable';sound.setAttribute('aria-label','Audio unavailable')}
+    try{setSound(!playing)}catch{soundText.textContent=menuSound.textContent='Unavailable';sound.setAttribute('aria-label','Audio unavailable')}
   };
   menuSound.onclick=()=>sound.click();
-  // Lets the sound carry over when the look changes. If the browser wants a tap first, it simply stays off.
-  window.velitaSound={
-    get on(){return playing},
-    set(on){
-      if(on!==playing)sound.click();
-      if(on)setTimeout(()=>{if(playing&&ac&&ac.state!=='running')setSound(false)},500);
-    }
-  };
+  // The sound changes along with the look.
+  addEventListener('velita-look',()=>{if(playing)setSound(true);layout()});
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){startFrame();tick()}
     if(playing&&ac){if(document.hidden)ac.suspend();else ac.resume()}

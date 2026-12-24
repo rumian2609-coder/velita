@@ -21,10 +21,12 @@
   <link rel="stylesheet" href="inside.css?v=327a00daf6">
   <link rel="stylesheet" href="work.css?v=763274b9fd">
   <link rel="stylesheet" href="demo.css?v=13fb7bfe7b">
-  <link rel="stylesheet" href="looks.css?v=97cbfcb68f">
-  <script>try{if(localStorage.getItem('velita-look')==='modern')document.documentElement.classList.add('modern-first')}catch{}</script>
+  <link rel="stylesheet" href="looks.css?v=25bb76a1eb">
+  <link rel="stylesheet" href="modern/modern.css?v=4cbe8377cb">
+  <script>try{if(localStorage.getItem('velita-look')==='modern')document.documentElement.classList.add('modern')}catch{}</script>
 </head>
 <body>
+  <canvas id="gl" aria-hidden="true"></canvas>
   <a class="skip" href="#main">Skip to content</a>
   <header id="mast">
     <div class="topbar">
@@ -36,7 +38,7 @@
         <a class="roll" href="#contact">Contact</a>
       </nav>
       <div class="tools">
-        <div class="looks" role="group" aria-label="Choose a look"><button type="button" aria-pressed="true">Classic</button><button type="button" id="toModern" aria-pressed="false">Modern</button></div>
+        <div class="looks" role="group" aria-label="Choose a look"><button type="button" id="toClassic" aria-pressed="true">Classic</button><button type="button" id="toModern" aria-pressed="false">Modern</button></div>
         <button type="button" class="sound" aria-pressed="false" aria-label="Ambient sound">
           <span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <span class="soundText">Sound off</span>
@@ -373,7 +375,7 @@
     </div>
   </dialog>
 
-  <div id="over"><iframe id="modern" title="Velita, Modern look" allow="autoplay; clipboard-write"></iframe></div>
+  <canvas id="rim" aria-hidden="true"></canvas>
   <div id="whiteout" aria-hidden="true"></div>
   <div class="view" id="viewer" data-size="full" role="region" aria-label="Your demo website" hidden>
     <iframe id="demoFrame" title="Your demo website"></iframe>
@@ -405,10 +407,10 @@
   </div>
 
   <script src="vela.js?v=e6c162aabc"></script>
-  <script src="studio.js?v=ef23913f4b"></script>
+  <script src="studio.js?v=682bf47406"></script>
   <script src="inside.js?v=3f7053a939"></script>
   <script src="work.js?v=5faf991570"></script>
-  <script src="demo.js?v=38dbedf761"></script>
-  <script src="looks.js?v=0767ba6a61"></script>
+  <script src="demo.js?v=910849c597"></script>
+  <script src="looks.js?v=47b954697e"></script>
 </body>
 </html>

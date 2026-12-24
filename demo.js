@@ -71,11 +71,12 @@
   try{
    section.scrollIntoView({behavior:'smooth',block:wide.matches?'start':'end'});
    await wait(Math.abs(section.getBoundingClientRect()[wide.matches?'top':'bottom']-(wide.matches?0:innerHeight))>12?480:0);
-   let filmed=wide.matches&&walk.readyState>=3;
+   const living=document.documentElement.classList.contains('modern')&&window.velitaModern?.live; // Modern goes through its own arches
+   let filmed=!living&&wide.matches&&walk.readyState>=3;
    if(filmed){walk.currentTime=0;await walk.play().catch(()=>{filmed=false})}
-   if(!filmed){hall.style.setProperty('--lightX',wide.matches?'65%':'51.5%');hall.style.setProperty('--lightY',wide.matches?'58%':'64%')}
+   if(!filmed&&!living){hall.style.setProperty('--lightX',wide.matches?'65%':'51.5%');hall.style.setProperty('--lightY',wide.matches?'58%':'64%')}
    section.classList.toggle('filmed',filmed);section.classList.add('walking');
-   await wait(filmed?1450:1050);
+   await (living?velitaModern.walk():wait(filmed?1450:1050));
    white.classList.add('on');await wait(520);
    go('preview');
    await wait(120);
@@ -84,14 +85,8 @@
   }
  }
 
- // Modern has its own login form and way in, and shares the login and everything after it.
- window.velitaDemo={login,async open(){
-  white.classList.add('on');await wait(calm.matches?0:520);
-  go('preview');await wait(120);white.classList.remove('on');
- }};
-
  // Views. The hash keeps the browser's Back button working.
- const viewer=q('#viewer'),modern=q('#modern'),page=[q('#mast'),q('#main'),q('#contact'),modern];
+ const viewer=q('#viewer'),page=[q('#mast'),q('#main'),q('#contact')];
  let current='';
  // An uploaded website runs in a sandbox, apart from velita.co.
  let framed=null;
@@ -109,13 +104,12 @@
   if(name==='preview'&&!open){askLogin(false);name='demo';q('#demo').scrollIntoView();}
   const was=current;current=name==='preview'?name:'';
   viewer.hidden=current!=='preview';
-  page.forEach(el=>el.inert=!!current||(el!==modern&&document.documentElement.classList.contains('modern-on')));
+  page.forEach(el=>el.inert=!!current);
   if(current==='preview'){frame();q('#demoName').textContent='Demo for '+open.name;loadNotes();text.value=store.get('unsaved-'+open.id,'');drawNotes();if(was!==current)q('#grip').focus({preventScroll:true})}
   dispatchEvent(new Event('resize'));
  }
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
  q('#leave').onclick=()=>{
-  if(document.documentElement.classList.contains('modern-on')){go('demo');modern.focus();return}
   go('home');scrollTo({top:0,behavior:'instant'});q('#mast .signature').focus({preventScroll:true});
  };
 
