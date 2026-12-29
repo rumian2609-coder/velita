@@ -1,6 +1,7 @@
 import {createBackup,openBackup,parseBackup,planRestore,attachFiles,nextExpenseId} from './studio-restore.mjs?v=2';
+import {customersPage} from './customers.mjs?v=2';
 
-export function mount(user,store,signOut){
+export function mount(user,store,signOut,customerStore){
 'use strict'
 // Keep attachment edits in a draft until the parent expense is saved.
 const financeDocs=(()=>{
@@ -618,6 +619,10 @@ const paths={
  overview:'M4 3.5h5.5q1 0 1 1V10H4q-1 0-1-1V4.5q0-1 1-1ZM14 3.5h6q1 0 1 1V10h-7ZM3 14h7.5v6.5H4q-1 0-1-1ZM14 14h7v5.5q0 1-1 1h-6Z',
  projects:'M3 7V5.5Q3 4 4.5 4H10l2 2h7q2 0 2 2v10q0 2-2 2H5q-2 0-2-2ZM3 9h18',
  tracker:'m3 6 1.7 1.7L8.6 4m-5.6 8 1.7 1.7L8.6 10m-5.6 8 1.7 1.7L8.6 16M12 6h9m-9 6h9m-9 6h9',
+ customers:'M15 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM3 20.5c0-8 16-8 16 0M16.5 4.2a4 4 0 0 1 0 7.6M19 14.5q3 1.7 3 5.5',
+ left:'M20.5 12h-17M10 5.5 3.5 12l6.5 6.5',
+ phone:'M8 2.5h8q1.5 0 1.5 1.5v16q0 1.5-1.5 1.5H8q-1.5 0-1.5-1.5V4Q6.5 2.5 8 2.5ZM10.5 18.5h3',
+ up:'M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 16V3m-5 5 5-5 5 5',
  notes:'M6 3.5h12a2 2 0 0 1 2 2v10l-5 5H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM14.5 20.5V15H20M8 8h8m-8 4h5',
  business:'M4 7h16q1.5 0 1.5 1.5v10Q21.5 20 20 20H4q-1.5 0-1.5-1.5v-10Q2.5 7 4 7ZM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 11q9 5 18 0M12 12.5v3',
  finance:'M20 7H5a2 2 0 1 1 0-4h13v4M3 5v13a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3m0-5V8a1 1 0 0 0-1-1m1 4h-4a2.5 2.5 0 0 0 0 5h4Zm-3.5 2.5h.2',
@@ -639,7 +644,7 @@ const paths={
  settings:'M3 8h4m4 0h10M3 16h10m4 0h4M11 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z'
 }
 const icon = (k,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
-const pages={overview:'Overview',projects:'Projects',tracker:'Launch tracker',notes:'Notes',business:'Business',finance:'Finance',links:'Links',activity:'Activity'}
+const pages={overview:'Overview',projects:'Projects',tracker:'Launch tracker',notes:'Notes',customers:'Customers',business:'Business',finance:'Finance',links:'Links',activity:'Activity'}
 const firstName=(user.displayName||"Velita").trim().split(/\s+/)[0]
 const initials=esc((user.displayName||"V").trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase())
 const phases=["Business","Product","Content","Monetization","Legal & security","Testing","Store release","Launch"]
@@ -653,10 +658,10 @@ const clock=(opts)=>new Date().toLocaleString('en-GB',{...opts,timeZone:'Europe/
 const time=()=>clock({hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 const greeting=()=>{let h=parseInt(time());return h<5?'Good evening':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
 function sidebar(){
- const links=keys=>keys.map(k=>`<button data-action="go" data-value="${k}" ${route===k?'aria-current="page"':''}>${icon(k)}${pages[k]}</button>`).join('')
+ const links=keys=>keys.map(k=>`<button data-action="go" data-value="${k}" ${route===k?'aria-current="page"':''}>${icon(k)}${pages[k]}${k==='customers'&&customers.freshTotal()?`<i class="fresh" aria-label="${customers.freshTotal()} new">${customers.freshTotal()}</i>`:''}</button>`).join('')
  $('#rail').innerHTML=`<div class="brandline"><button class="brand" data-action="go" data-value="overview" aria-label="Velita overview">Velita</button>
  <button class="icon closeMenu" data-action="sidebar" aria-label="Close navigation">${icon('close')}</button></div>
- <nav aria-label="Main"><h2 class="caps">Workspace</h2>${links(['overview','projects','tracker','notes'])}
+ <nav aria-label="Main"><h2 class="caps">Workspace</h2>${links(['overview','projects','tracker','notes','customers'])}
  <h2 class="caps">Studio</h2>${links(['business','finance','links','activity'])}</nav>
  <div class="silk" aria-hidden="true"></div>
  <button class="user" aria-label="Workspace preferences" data-action="profile"><span class="avatar">${initials}</span><span>${esc(user.displayName||"Velita")}<small>Workspace account</small></span>${icon('settings',17)}</button>`
@@ -759,7 +764,7 @@ function blank(iconName,title,desc,action){
 
 const siteBase='https://www.velita.co/'
 const destinations=[
- ['Home','#home','Velita'],['Studio','#studio','Velita'],['Work','#work','Velita'],['Contact','#contact','Velita'],['404 page','404.html','Velita'],
+ ['Home','','Velita'],['Modern homepage','modern/','Velita'],['Studio','studio','Velita'],['Work','work','Velita'],['Your demo','demo','Velita'],['Contact','contact','Velita'],['404 page','404.html','Velita'],
  ['App privacy policy','app-privacy/','App & legal'],['Delete account','delete-account/','App & legal'],
  ['Workspace sign-in','workspace/','Workspace access'],['Previous records','workspace/archive/','Workspace access']
 ]
@@ -788,6 +793,7 @@ function activity(){
 }
 const euroFormat=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'})
 const euros=cents=>euroFormat.format(cents/100)
+const formatDay=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
 function finance(){
  let add=`<button class="primary" data-action="expense">${icon('plus',17)}Add expense</button>`
  return heading('Finance','Paid expenses in euros · Renewals shown in the billing currency.',add)+`<div class="totals">${['Expenses','Subscriptions','VAT included'].map((name,i)=>`<div class="card"><small>${name}</small><h2>${expenses.length?euros(expenses.reduce((s,e)=>s+(i===2?e.vat:i===1&&e.type!=='Subscription'?0:e.amount),0)):'—'}</h2></div>`).join('')}</div>`+
@@ -795,8 +801,9 @@ function finance(){
 }
 function render(){
  document.title=pages[route]+' · Velita'
- $main.innerHTML=({overview,projects,tracker,notes:notebook,business:tracker,finance,links:linksPage,activity})[route]()
+ $main.innerHTML=({overview,projects,tracker,notes:notebook,customers:customers.page,business:tracker,finance,links:linksPage,activity})[route]()
  document.body.classList.toggle('compact',compact)
+ if(route==='customers')customers.ready()
 }
 function navigate(page,f={},push=true){
  modal.close()
@@ -843,6 +850,66 @@ function searchResults(q){
 }
 function find(){
  show('Search workspace',`<label class="inline-search">${icon('search')}<input type="search" autofocus id="query" aria-label="Search workspace" placeholder="Tasks, notes or pages…"></label><div class="results">${searchResults('')}</div>`,'find')
+}
+
+function olderSummary(plan){
+ const parts=[[plan.tasks,'task'],[plan.notes,'note'],[plan.expenses,'expense'],[plan.files,'attached file']].filter(([items])=>items.length).map(([items,word])=>plural(items.length,word))
+ return parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts.at(-1):parts[0]||''
+}
+function olderNotice(){
+ const box=$('#older-records'),plan=store.older&&!store.older.hidden?store.older.compare(allRecords()):null
+ box.hidden=!plan?.count
+ if(plan?.count)box.innerHTML=`<span>This browser has older records that aren’t in your synced workspace: ${olderSummary(plan)}.</span><button data-action="olderDownload">Download</button><button data-action="olderReview">Add to workspace</button><button data-action="olderHide">Hide</button>`
+}
+async function olderDownload(){
+ try{
+  const {name,blob,lost}=await store.older.download()
+  const a=document.createElement('a')
+  a.download=name
+  a.href=URL.createObjectURL(blob)
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  notify(lost?`Downloaded without ${plural(lost,'file')} this browser no longer has`:'Older records downloaded')
+ }catch{notify('Couldn’t read the older records. Try again.')}
+}
+async function olderHide(){
+ await store.older.hide()
+ olderNotice()
+ notify('Hidden. Find them again in Workspace storage.')
+}
+function olderReview(){
+ const plan=store.older.compare(allRecords())
+ const group=(name,items)=>items.length?`<h3>${name}</h3><ul>${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''
+ show('Add older records',`<div class="about"><p>These are saved only in this browser. They will be added next to your synced records, and nothing already synced will change.</p>
+ <div class="older-list">${group('Tasks',plan.tasks.map(t=>t.title))}${group('Notes',plan.notes.map(n=>n.title))}${group('Expenses',plan.expenses.map(e=>`${e.title} · ${formatDay(e.date)} · ${euros(e.amount)}`))}${group('Attached files',plan.files.map(f=>`${f.attachment.title} · for ${f.title}`))}</div>
+ ${plan.changed?`<p>${plural(plan.changed,'other record')} here ${plan.changed===1?'differs':'differ'} from the synced version. The synced version stays. Download to keep the older one too.</p>`:''}
+ <p role="alert" id="older-status"></p>
+ <div class="form-buttons"><button class="secondary" data-action="olderDownload">Download</button><button class="primary" id="older-add" data-action="olderAdd">Add to workspace</button></div></div>`)
+}
+async function olderAdd(){
+ const button=$('#older-add'),status=$('#older-status')
+ if(button.disabled)return
+ if(busy||reading||localChanges!==savedChanges){status.textContent='Wait for your other changes to save, then try again.';return}
+ button.disabled=busy=true
+ status.textContent='Adding…'
+ const start=localChanges
+ try{
+  const {record,added,lost}=await store.older.merge(count=>({type:'Older records added',name:plural(count,'record'),time:clock({day:'numeric',month:'short'})+' · '+time()}))
+  const missing=lost?`${plural(lost,'attached file')} could not be read from this browser.`:''
+  if(!added&&lost){status.textContent=missing;return}
+  store.older=null
+  olderNotice()
+  // An edit made meanwhile stays in this tab and goes through the usual conflict warning.
+  if(start===localChanges){updateFromServer(record);render()}
+  if(status.isConnected)modal.close()
+  if(missing)show('Older records added',`<div class="about"><p>${plural(added,'record')} added. ${missing}</p></div>`)
+  else notify(added?plural(added,'older record')+' added':'These records are already in your workspace')
+ }catch(err){
+  status.textContent=err.code==='size'?'Your workspace is too full to add these records. Nothing was changed. You can still download them.':err.code==='conflict'?'Your workspace changed on another device. Nothing was changed. Try again.':'Couldn’t add the records. Check your connection and try again.'
+ }finally{
+  button.disabled=busy=false
+  flush()
+ }
 }
 
 async function leave(){
@@ -944,7 +1011,7 @@ function restore(){
 }
 
 function storage(){
- show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="fullBackup">${icon('notes',16)} Download backup</button> <button class="secondary" data-action="restore">${icon('reset',16)} Restore</button><p class="hint">The backup is one ZIP file with your tasks, notes, expenses and attached files.</p><button class="textlink" data-action="backup">Download records only</button><p class="hint">Quicker and smaller. Includes file names and labels, not the files themselves.</p></div>`)
+ show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="fullBackup">${icon('notes',16)} Download backup</button> <button class="secondary" data-action="restore">${icon('reset',16)} Restore</button>${store.older?.compare(allRecords()).count?'<p>This browser also has older records that aren’t in your synced workspace.</p><button class="textlink" data-action="olderReview">See older records</button>':''}<p class="hint">The backup is one ZIP file with your tasks, notes, expenses and attached files. Customers are not included.</p><button class="textlink" data-action="backup">Download records only</button><p class="hint">Quicker and smaller. Includes file names and labels, not the files themselves.</p></div>`)
 }
 function settings(){
  show('Workspace preferences',`<div class="about"><p>${esc(user.email||user.displayName||"Velita")}</p><p>Studio time follows Rotterdam.</p><label class="compact-toggle"><input type="checkbox" name="compact" ${compact?'checked':''}>Compact task rows</label>${hint}${arrow('storage','Workspace storage')}<div class="account-exit"><a href="https://www.velita.co/" rel="noreferrer">Back to Velita ${icon('out',14)}</a><button class="textlink" data-action="exit">Sign out ${icon('exit',16)}</button></div></div>`)
@@ -967,6 +1034,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault()
  const form=e.target, {form:k,id}=form.dataset
  if(!ready)return
+ if(k==='customer'){customers.submit(form);return}
  if(k==='docs'){financeDocs.submit(form);return}
  const item=Object.fromEntries(new FormData(form))
  item.title=item.title.trim()
@@ -1008,7 +1076,7 @@ document.addEventListener('click',e=>{
  if(!target)return
  const {action,value:v=''}=target.dataset
  const actions={
- go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,fullBackup,restore,importList,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
+ go:()=>navigate(v),sidebar:toggleMenu,close:()=>modal.close(),find,profile:settings,storage,backup,fullBackup,restore,importList,olderDownload,olderReview,olderAdd,olderHide,exit:leave,retryRead:refreshWorkspace,retrySave:flush,copy:()=>copyLink(v),reload:()=>location.reload(),
  addTerms:()=>editTask('',{title:'Draft terms and informational disclaimer',phase:'Legal & security',priority:'Critical',status:'To do'}),task:()=>editTask(v),check:()=>changeStatus(v),undo:()=>changeStatus(v,true),add:()=>editTask(),note:()=>editNote(v),expense:editExpense,
  status:()=>navigate('tracker',{status:v}),phase:()=>navigate('tracker',{phase:v}),critical:()=>navigate('tracker',{status:'Open',priority:'Critical'}),clear:()=>navigate(route)
  }
@@ -1128,6 +1196,7 @@ async function refreshWorkspace(){
    ready=true
    navigate(location.hash.slice(1),{},false)
   }else if(record)render()
+  olderNotice()
   saveBadge()
  }catch{
   if(!ready){$main.innerHTML='<button class="secondary" data-action="exit">Sign out</button>';$("#top").textContent="Velita"}
@@ -1168,7 +1237,10 @@ window.addEventListener('online',()=>localChanges!==savedChanges?flush():refresh
 window.addEventListener('focus',refreshWorkspace)
 document.addEventListener('visibilitychange',refreshWorkspace)
 setInterval(refreshWorkspace,store.cloud?30000:60000)
-refreshWorkspace()
+const customers=customersPage({esc,icon,heading,show,formButtons,notify,render,sidebar,modal,showing:()=>ready&&route==='customers'},customerStore,user.uid)
+window.addEventListener('focus',customers.refresh)
+setInterval(customers.refresh,30000)
+refreshWorkspace().then(customers.refresh)
 
 
 
