@@ -1,5 +1,5 @@
 import {maxFileSize,parseBackup,planRestore,nextExpenseId} from './studio-restore.mjs?v=1';
-import {customersPage} from './customers.mjs?v=1';
+import {customersPage} from './customers.mjs?v=2';
 
 export function mount(user,store,signOut,customerStore){
 'use strict'
@@ -764,7 +764,7 @@ function blank(iconName,title,desc,action){
 
 const siteBase='https://www.velita.co/'
 const destinations=[
- ['Home','#home','Velita'],['Modern homepage','modern/','Velita'],['Studio','#studio','Velita'],['Work','#work','Velita'],['Contact','#contact','Velita'],['404 page','404.html','Velita'],
+ ['Home','','Velita'],['Modern homepage','modern/','Velita'],['Studio','studio','Velita'],['Work','work','Velita'],['Your demo','demo','Velita'],['Contact','contact','Velita'],['404 page','404.html','Velita'],
  ['App privacy policy','app-privacy/','App & legal'],['Delete account','delete-account/','App & legal'],
  ['Workspace sign-in','workspace/','Workspace access'],['Previous records','workspace/archive/','Workspace access']
 ]

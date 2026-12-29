@@ -13,7 +13,7 @@ const shots=process.env.SHOTS
 let server,base,browser
 test.before(async()=>{
  server=createServer(async(q,r)=>{
-  let path=new URL(q.url,'http://x').pathname.slice(1);if(!path||path.endsWith('/'))path+='index.html'
+  let path=new URL(q.url,'http://x').pathname.slice(1);if(!path||path.endsWith('/'))path+='index.html';else if(!extname(path))path+='.html' // as GitHub Pages does
   try{const body=await readFile(new URL(path,root));r.writeHead(200,{'content-type':types[extname(path)]||'application/octet-stream'}).end(body)}catch{r.writeHead(404).end()}
  })
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
@@ -54,7 +54,7 @@ async function login(page,user,pin){
  if(await page.isVisible('#demoStart'))await page.click('#demoStart')
  await page.fill('#demoUser',user);await page.fill('#demoPin',pin);await page.click('#demoForm .solid')
 }
-const inside=page=>page.waitForFunction(()=>location.hash==='#preview'&&!document.querySelector('#viewer').hidden)
+const inside=page=>page.waitForFunction(()=>location.pathname==='/preview'&&!document.querySelector('#viewer').hidden)
 const said=(page,part)=>page.waitForFunction(p=>document.querySelector('#demoError').textContent.includes(p),part)
 const upload=text=>({name:'shop.html',mimeType:'text/html',buffer:Buffer.from(`<!doctype html><meta charset=utf-8><title>Shop</title><style>body{background:#bfe3ff;font:40px sans-serif}</style><h1>${text}</h1><a href="#end">End</a><div style="height:3000px"></div><p id=end>End</p><script>let s;try{localStorage.x=1;s='open'}catch{s='apart'}document.querySelector('h1').dataset.store=s</script>`)})
 
@@ -70,7 +70,7 @@ test('a customer added in the workspace can log in, and their notes come back',a
  await w.click('[data-cust=invite]');assert.match(await w.evaluate(()=>navigator.clipboard.readText()),/Username: cafe-zoe-i\nPIN: 4816/)
 
  const site=await open('/'),s=site.page
- await s.click('.desktop a[href="#demo"]');await s.waitForTimeout(900)
+ await s.click('.desktop a[href="/demo"]');await s.waitForTimeout(900)
  await login(s,'cafe-zoe-i','1111');await said(s,'match')
  await login(s,'Cafe-Zoe-I ','4816');await inside(s);await s.waitForTimeout(700)
  const frame=s.frameLocator('#demoFrame')

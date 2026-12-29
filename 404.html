@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#130a07">
   <meta name="robots" content="noindex">
+  <script>{const part=location.pathname.match(/^\/(work|demo|studio|contact)\/?$/i);if(part)location.replace('/'+location.search+'#'+part[1].toLowerCase())}/* /demo/ and /Demo also work */</script>
   <title>404 — Page not found · Velita</title>
   <link rel="icon" href="/assets/favicon.png">
   <link rel="stylesheet" href="/studio.css">
@@ -44,7 +45,7 @@
   <div class="lost" aria-hidden="true"><img src="/assets/images/copper.jpg" alt="" fetchpriority="high"></div>
   <header class="topbar">
     <a class="signature" href="/" aria-label="Velita home">Velita</a>
-    <nav aria-label="Main"><a class="roll" href="/#studio">Studio</a><a class="roll" href="/#work">Work</a><a class="roll" href="/#contact">Contact</a></nav>
+    <nav aria-label="Main"><a class="roll" href="/studio">Studio</a><a class="roll" href="/work">Work</a><a class="roll" href="/contact">Contact</a></nav>
   </header>
   <main>
     <h1 aria-label="404">4<em>0</em>4</h1>

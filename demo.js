@@ -85,7 +85,7 @@
   }
  }
 
- // Views. The hash keeps the browser's Back button working.
+ // Views. Each has its own address (places.js), which keeps the browser's Back button working.
  const viewer=q('#viewer'),page=[q('#mast'),q('#main'),q('#contact')];
  let current='';
  // An uploaded website runs in a sandbox, apart from velita.co.
@@ -99,7 +99,7 @@
   f.src=file?URL.createObjectURL(new Blob([open.html],{type:'text/html;charset=utf-8'})):open.url;
   q('#demoFrame').replaceWith(f);
  }
- function go(name){show(name);if(location.hash!=='#'+name)location.hash=name}
+ function go(name){show(name);if(velitaPlaces.current()!==name)velitaPlaces.go(name)}
  function show(name){
   if(name==='preview'&&!open){askLogin(false);name='demo';q('#demo').scrollIntoView();}
   const was=current;current=name==='preview'?name:'';
@@ -108,7 +108,7 @@
   if(current==='preview'){frame();q('#demoName').textContent='Demo for '+open.name;loadNotes();text.value=store.get('unsaved-'+open.id,'');drawNotes();if(was!==current)q('#grip').focus({preventScroll:true})}
   dispatchEvent(new Event('resize'));
  }
- addEventListener('hashchange',()=>show(location.hash.slice(1)));
+ for(const change of ['hashchange','popstate'])addEventListener(change,()=>show(velitaPlaces.current()));
  q('#leave').onclick=()=>{
   go('home');scrollTo({top:0,behavior:'instant'});q('#mast .signature').focus({preventScroll:true});
  };
@@ -199,5 +199,5 @@
   try{const demo=saved&&await (await remote()).openDemo(saved);if(demo&&hasPage(demo))open=demo}catch{}
   show('preview');white.classList.remove('on');
  }
- if(location.hash==='#preview')reopen();
+ if(velitaPlaces.current()==='preview')reopen();
 })();
