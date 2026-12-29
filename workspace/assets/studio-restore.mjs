@@ -1,4 +1,5 @@
 import {writeArchive,openArchive,isArchive} from './studio-archive.mjs?v=1';
+import {customersText} from './customer-backup.mjs?v=1';
 
 // Reads a workspace backup, with or without attached files, and works out what can be added to the open workspace.
 // Nothing here changes existing records. The caller adds the planned records and saves them.
@@ -9,7 +10,7 @@ const frequencies=['Weekly','Monthly','Quarterly','Yearly','Custom']
 const units=['day','week','month','year']
 const kinds=['Invoice','Receipt','Credit note','Statement','Contract','Other']
 const maxRecordsSize=10000000,maxAttachmentSize=20000000
-const recordsName='Velita-workspace.json'
+const recordsName='Velita-workspace.json',customersName='Velita-customers.json'
 
 const invalid=message=>Object.assign(Error(message),{code:'backup'})
 const isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v)
@@ -76,31 +77,48 @@ function parseBackup(text,choices){
 }
 
 // The ID keeps names unique and lets restore match a file. The original name follows it for people browsing the ZIP.
-const fileEntry=(id,name)=>'files/'+id+'-'+name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_')
+const fileEntry=(id,name,folder='files/')=>folder+id+'-'+name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_')
 // getFile returns the stored file. Files that cannot be read are reported instead of stopping the backup.
-async function createBackup(text,getFile,progress=()=>{}){
- const list=JSON.parse(text).data.expenses.flatMap(e=>e.attachments.map(d=>({d,expense:e.title})))
+// customers is null when they are left out. getSite returns the HTML a customer's demo was uploaded with.
+async function createBackup(text,getFile,progress=()=>{},customers=null,getSite){
+ const list=JSON.parse(text).data.expenses.flatMap(e=>e.attachments.map(d=>({name:d.file.name,owner:e.title,entry:fileEntry(d.id,d.file.name),get:()=>getFile(d)})))
+ const files=list.length
+ for(const c of customers||[])if(c.site?.type==='file')list.push({name:c.site.name,owner:c.name,entry:fileEntry(c.id,c.site.name,'sites/'),
+  get:async()=>{
+   const html=await getSite(c.id)
+   if(!html)throw Error('Website not available')
+   return new Blob([html],{type:'text/html'})
+  }})
  const entries=[{name:recordsName,blob:new Blob([text],{type:'application/json'})}],missing=[]
- for(const [i,{d,expense}] of list.entries()){
+ if(customers)entries.push({name:customersName,blob:new Blob([customersText(customers)],{type:'application/json'})})
+ let count=0
+ for(const [i,{name,owner,entry,get}] of list.entries()){
   progress(i+1,list.length)
-  try{entries.push({name:fileEntry(d.id,d.file.name),blob:await getFile(d)})}
-  catch{missing.push({name:d.file.name,expense})}
+  try{
+   entries.push({name:entry,blob:await get()})
+   if(i<files)count++
+  }catch{missing.push({name,owner})}
  }
- return {blob:await writeArchive(entries),count:entries.length-1,missing}
+ return {blob:await writeArchive(entries),count,missing}
 }
 // Returns the records text and a reader that gives an attachment's bytes, or null if the backup does not hold it.
 async function openBackup(file){
  if(!await isArchive(file)){
   if(file.size>maxRecordsSize)throw invalid('This file is too large to be a records download.')
-  return {text:await file.text(),read:async()=>null}
+  return {text:await file.text(),customers:null,read:async()=>null,readSite:async()=>null}
  }
  const entries=await openArchive(file)
  const records=entries.find(e=>!e.name.startsWith('__MACOSX/')&&(e.name===recordsName||e.name.endsWith('/'+recordsName)))
  if(!records)throw invalid('This ZIP is not a Velita backup.')
- const folder=records.name.slice(0,-recordsName.length)+'files/'
- const files=new Map(entries.filter(e=>e.name.startsWith(folder)).map(e=>[e.name.slice(folder.length,folder.length+40),e]))
+ const folder=records.name.slice(0,-recordsName.length)
+ const inside=name=>entries.filter(e=>e.name.startsWith(folder+name))
+ const files=new Map(inside('files/').map(e=>[e.name.slice(folder.length+6,folder.length+46),e]))
+ const sites=new Map(inside('sites/').map(e=>[e.name.slice(folder.length+6).split('-')[0],e]))
+ const customers=entries.find(e=>e.name===folder+customersName)
  return {
   text:new TextDecoder().decode(await records.read(maxRecordsSize)),
+  customers:customers?new TextDecoder().decode(await customers.read(maxRecordsSize)):null,
+  readSite:async(id,max)=>sites.has(id)?sites.get(id).read(max):null,
   async read({id,size}){
    const entry=files.get(id)
    if(!entry)return null
@@ -176,7 +194,7 @@ async function attachFiles(plan,read,progress=()=>{}){
   progress(i+1,plan.attachments.length)
   const bytes=await read({id,size})
   if(bytes)expense.attachments.push({id:'doc-'+crypto.randomUUID(),file:new File([bytes],name),link:expense.id,title,kind})
-  else plan.missing.push({name,expense:expense.title})
+  else plan.missing.push({name,owner:expense.title})
  }
  return plan
 }

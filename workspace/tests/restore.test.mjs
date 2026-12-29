@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createBackup, openBackup, attachFiles, parseBackup, planRestore, nextExpenseId } from "../assets/studio-restore.mjs";
+import { attachSites, parseCustomers, planCustomers } from "../assets/customer-backup.mjs";
 
 const choices = {
   phases: ["Business", "Product", "Legal & security"],
@@ -179,7 +180,7 @@ test("a file follows its expense when the expense gets a new number", async () =
 test("files that cannot be read are reported on download and on restore", async () => {
   const { blob, count, missing } = await createBackup(JSON.stringify(download()), async () => { throw Error("offline"); });
   assert.equal(count, 0);
-  assert.deepEqual(missing, [{ name: "hosting.pdf", expense: "Hosting" }]);
+  assert.deepEqual(missing, [{ name: "hosting.pdf", owner: "Hosting" }]);
   const result = await restoreFrom(blob);
   assert.deepEqual(result.missing, missing);
   assert.deepEqual(result.expenses[0].attachments, []);
@@ -188,7 +189,7 @@ test("files that cannot be read are reported on download and on restore", async 
 test("a records-only download still restores and lists its files", async () => {
   const result = await restoreFrom(new Blob([JSON.stringify(download())]));
   assert.equal(result.expenses.length, 2);
-  assert.deepEqual(result.missing, [{ name: "hosting.pdf", expense: "Hosting" }]);
+  assert.deepEqual(result.missing, [{ name: "hosting.pdf", owner: "Hosting" }]);
 });
 
 test("damaged, truncated and unrelated ZIP files are refused", async () => {
@@ -202,4 +203,64 @@ test("damaged, truncated and unrelated ZIP files are refused", async () => {
   await assert.rejects(restoreFrom(blob.slice(0, 200)), { code: "backup" });
   const { writeArchive } = await import("../assets/studio-archive.mjs");
   await assert.rejects(restoreFrom(await writeArchive([{ name: "a.txt", blob: content }])), { code: "backup" });
+});
+
+// The shape customers-store.mjs loads.
+const customers = () => [
+  {
+    id: "Shop1", name: "Madelief", username: "madelief", pin: "0042", created: 1000, active: true, seen: 2000,
+    site: { type: "file", name: "shop.html", rev: 5 }, notes: [{ id: "N1", tag: "Like", text: "Lovely", done: false, read: true, at: 1500 }]
+  },
+  { id: "Cafe1", name: "Café", username: "cafe", pin: "1234", created: 900, active: false, seen: null, site: { type: "link", url: "https://cafe.example/" }, notes: [] }
+];
+const backupWith = (list, getSite = async () => "<h1>Hé</h1>") =>
+  createBackup(JSON.stringify(download()), async () => content, undefined, list, getSite);
+
+test("customers come back with their login, website and notes", async () => {
+  const { blob, count, missing } = await backupWith(customers());
+  assert.equal(count, 1, "demo websites are not counted as attached files");
+  assert.deepEqual(missing, []);
+  const opened = await openBackup(blob);
+  const { added, here } = planCustomers(parseCustomers(opened.customers), []);
+  assert.deepEqual(await attachSites(added, opened.readSite), []);
+  const expected = customers();
+  expected[0].site = { type: "file", name: "shop.html", html: "<h1>Hé</h1>" };
+  assert.deepEqual(added, expected);
+  assert.equal(here, 0);
+});
+
+test("a customer with a username or ID already in use is left alone", () => {
+  const plan = (existing) => planCustomers(customers(), existing).added.map(({ id }) => id);
+  assert.deepEqual(plan(customers()), []);
+  assert.deepEqual(plan([{ id: "Other", username: "madelief" }]), ["Cafe1"]);
+  assert.deepEqual(plan([{ id: "Cafe1", username: "renamed" }]), ["Shop1"]);
+});
+
+test("a demo website that cannot be read is reported, and its customer still returns", async () => {
+  const { blob, missing } = await backupWith(customers(), async () => "");
+  assert.deepEqual(missing, [{ name: "shop.html", owner: "Madelief" }]);
+  const opened = await openBackup(blob);
+  const list = parseCustomers(opened.customers);
+  assert.deepEqual(await attachSites(list, opened.readSite), missing);
+  assert.equal(list[0].site, null);
+});
+
+test("backups without customers still open", async () => {
+  const { blob } = await createBackup(JSON.stringify(download()), async () => content);
+  assert.equal((await openBackup(blob)).customers, null);
+  assert.equal((await openBackup(new Blob([JSON.stringify(download())]))).customers, null);
+});
+
+test("invalid customers are refused", () => {
+  const cases = [
+    [(c) => { c.id = '"><b'; }, /ID/], [(c) => { c.username = "Bad Name"; }, /username/], [(c) => { c.pin = "12"; }, /PIN/],
+    [(c) => { c.active = "yes"; }, /login/], [(c) => { c.site = { type: "link", url: "javascript:alert(1)" }; }, /website/],
+    [(c) => { c.notes[0].tag = "Other"; }, /note/], [(c) => { c.username = "cafe"; }, /share the same username/]
+  ];
+  for (const [damage, message] of cases) {
+    const list = customers();
+    damage(list[0]);
+    assert.throws(() => parseCustomers(JSON.stringify({ customers: list })), (error) => error.code === "backup" && message.test(error.message), String(message));
+  }
+  assert.throws(() => parseCustomers("{}"), { code: "backup" });
 });

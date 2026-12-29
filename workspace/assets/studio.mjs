@@ -1,4 +1,5 @@
-import {createBackup,openBackup,parseBackup,planRestore,attachFiles,nextExpenseId} from './studio-restore.mjs?v=2';
+import {createBackup,openBackup,parseBackup,planRestore,attachFiles,nextExpenseId} from './studio-restore.mjs?v=3';
+import {parseCustomers,planCustomers,attachSites} from './customer-backup.mjs?v=1';
 import {customersPage} from './customers.mjs?v=2';
 
 export function mount(user,store,signOut,customerStore){
@@ -964,14 +965,31 @@ const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`
 const planCount=plan=>[[plan.tasks,'task'],[plan.notes,'note'],[plan.expenses,'expense']].filter(([list])=>list.length).map(([list,word])=>plural(list.length,word)).join(', ')
 const nameList=list=>`<ul>${list.map(text=>`<li>${esc(text)}</li>`).join('')}</ul>`
 function restorePreview(plan){
- const total=planCount(plan),fileCount=plan.attachments.length-plan.missing.length
+ const people=plan.customers,fileCount=plan.attachments.length-plan.missing.length,active=people.added.filter(c=>c.active)
+ const total=[planCount(plan),people.added.length&&plural(people.added.length,'customer')].filter(Boolean).join(', ')
  return `<p><b>${total?`${total}${fileCount?` and ${plural(fileCount,'attached file')}`:''} ready to restore.`:'There is nothing new to restore from this file.'}</b></p>`
   +(plan.same?`<p>${plural(plan.same,'record')} already in your workspace.</p>`:'')
   +(plan.kept.length?`<p>${plural(plan.kept.length,'record')} changed since this backup. Your current version stays:</p>${nameList(plan.kept)}`:'')
-  +(plan.missing.length?`<p>${plural(plan.missing.length,'attached file')} not included in the backup. Attach again from your own copies:</p>${nameList(plan.missing.map(f=>f.name+' · '+f.expense))}`:'')
+  +(plan.missing.length?`<p>${plural(plan.missing.length,'attached file')} not included in the backup. Attach again from your own copies:</p>${nameList(plan.missing.map(f=>f.name+' · '+f.owner))}`:'')
+  +(people.problem?`<p>${esc(people.problem)}</p>`:'')
+  +(people.here?`<p>${plural(people.here,'customer')} already here ${people.here===1?'stays':'stay'} as ${people.here===1?'it is':'they are'}.</p>`:'')
+  +(active.length?`<p>${active.length===1?'This customer':'These customers'} will be able to log in to their demo again:</p>${nameList(active.map(c=>c.name))}`:'')
+  +(people.missing.length?`<p>${plural(people.missing.length,'demo website')} not included in the backup. Upload again from your own copies:</p>${nameList(people.missing.map(f=>f.name+' · '+f.owner))}`:'')
+}
+// Customers live outside the workspace record, so they are compared with what is stored right now.
+async function customerPlan(opened){
+ const none={added:[],here:0,missing:[],problem:''}
+ if(!opened.customers)return none
+ const saved=parseCustomers(opened.customers)
+ if(!saved.length)return none
+ let existing
+ try{existing=await customerStore.load()}
+ catch(err){return {...none,problem:`The ${plural(saved.length,'customer')} in this backup can’t be restored right now. ${err.code==='permission-denied'?'Switch on the Customers page first.':'Check your connection and choose the file again.'}`}}
+ const plan=planCustomers(saved,existing)
+ return {...plan,problem:'',missing:await attachSites(plan.added,opened.readSite)}
 }
 function restore(){
- show('Restore a backup',`<div class="about"><p>Choose a Velita-backup.zip or Velita-workspace.json file. Its tasks, notes and expenses are added to this workspace, with their attached files if the backup has them. Records already here are not changed.</p><label>Backup file<input type="file" id="backup-file" accept=".zip,.json,application/zip,application/json"></label><div role="status" id="backup-status"></div><p class="hint">Activity and preferences are not restored.</p><div class="form-buttons"><button class="secondary" data-action="close">Cancel</button><button class="primary" id="backup-restore" disabled>Restore records</button></div></div>`)
+ show('Restore a backup',`<div class="about"><p>Choose a Velita-backup.zip or Velita-workspace.json file. Its tasks, notes and expenses are added to this workspace, with attached files and customers if the backup has them. Records already here are not changed.</p><label>Backup file<input type="file" id="backup-file" accept=".zip,.json,application/zip,application/json"></label><div role="status" id="backup-status"></div><p class="hint">Activity and preferences are not restored.</p><div class="form-buttons"><button class="secondary" data-action="close">Cancel</button><button class="primary" id="backup-restore" disabled>Restore records</button></div></div>`)
  const picker=$('#backup-file'),button=$('#backup-restore'),status=$('#backup-status')
  let plan=null
  picker.onchange=async()=>{
@@ -992,26 +1010,45 @@ function restore(){
    const merged=JSON.stringify({...allRecords(),tasks:[...tasks,...next.tasks],notes:[...notes,...next.notes],expenses:[...expenses,...next.expenses]},(key,value)=>value instanceof File?fileInfo(value):value)
    // Same limit as a cloud save, with room for the activity entry.
    if(store.cloud&&new TextEncoder().encode(merged).length>990000)throw Object.assign(Error('These records and the ones already here are too large to sync together. Nothing was restored.'),{code:'backup'})
+   next.customers=await customerPlan(opened)
+   if(!current())return
    plan=next
    status.innerHTML=restorePreview(plan)
-   button.disabled=!planCount(plan)
+   button.disabled=!planCount(plan)&&!plan.customers.added.length
    return
   }catch(err){message=err.code==='backup'?err.message:'Couldn’t read this file. Try choosing it again.'}
   if(current())status.innerHTML=`<p>${esc(message)}</p>`
  }
- button.onclick=()=>{
+ button.onclick=async()=>{
   if(!plan||button.disabled)return
-  button.disabled=true
-  tasks.push(...plan.tasks)
-  notes.push(...plan.notes)
-  expenses.push(...plan.expenses)
-  log('Backup restored',planCount(plan))
-  modal.close();render();changed('Backup restored')
+  button.disabled=picker.disabled=true
+  const records=planCount(plan),people=plan.customers.added
+  if(records){
+   tasks.push(...plan.tasks)
+   notes.push(...plan.notes)
+   expenses.push(...plan.expenses)
+   log('Backup restored',records)
+   render()
+   changed('Backup restored')
+  }
+  if(!people.length){modal.close();return}
+  const failed=[]
+  restoring=true
+  for(const [i,c] of people.entries()){
+   if(status.isConnected)status.innerHTML=`<p>Adding customer ${i+1} of ${people.length}…</p>`
+   try{await customerStore.restore(c)}catch{failed.push(c.name)}
+  }
+  restoring=false
+  if(status.isConnected)modal.close()
+  customers.refresh()
+  if(!failed.length)notify('Backup restored')
+  else if(!modal.open)show('Some customers were not restored',`<div class="about"><p>Check your connection, then restore the same backup again. What is already back will be skipped.</p>${nameList(failed)}</div>`)
+  else notify('Some customers were not restored. Restore the same backup again.')
  }
 }
 
 function storage(){
- show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="fullBackup">${icon('notes',16)} Download backup</button> <button class="secondary" data-action="restore">${icon('reset',16)} Restore</button>${store.older?.compare(allRecords()).count?'<p>This browser also has older records that aren’t in your synced workspace.</p><button class="textlink" data-action="olderReview">See older records</button>':''}<p class="hint">The backup is one ZIP file with your tasks, notes, expenses and attached files. Customers are not included.</p><button class="textlink" data-action="backup">Download records only</button><p class="hint">Quicker and smaller. Includes file names and labels, not the files themselves.</p></div>`)
+ show('Private workspace',`<div class="about"><p>${store.cloud?"Your tasks, notes, expenses and files sync to your Velita account. Changes appear on return or within 30 seconds.":"Records are saved in this browser under your Velita login. Sync is not connected yet. Keep this browser’s data and download a backup before moving devices."}</p><p>Excel and the previous dashboard stay separate. Open Previous records from Studio links to find the old dashboard.</p><button class="textlink" data-action="importList">Import checklist</button><button class="secondary" data-action="fullBackup">${icon('notes',16)} Download backup</button> <button class="secondary" data-action="restore">${icon('reset',16)} Restore</button>${store.older?.compare(allRecords()).count?'<p>This browser also has older records that aren’t in your synced workspace.</p><button class="textlink" data-action="olderReview">See older records</button>':''}<p class="hint">The backup is one ZIP file with your tasks, notes, expenses, attached files and customers.</p><button class="textlink" data-action="backup">Download records only</button><p class="hint">Quicker and smaller. Includes file names and labels, not the files themselves or your customers.</p></div>`)
 }
 function settings(){
  show('Workspace preferences',`<div class="about"><p>${esc(user.email||user.displayName||"Velita")}</p><p>Studio time follows Rotterdam.</p><label class="compact-toggle"><input type="checkbox" name="compact" ${compact?'checked':''}>Compact task rows</label>${hint}${arrow('storage','Workspace storage')}<div class="account-exit"><a href="https://www.velita.co/" rel="noreferrer">Back to Velita ${icon('out',14)}</a><button class="textlink" data-action="exit">Sign out ${icon('exit',16)}</button></div></div>`)
@@ -1136,6 +1173,7 @@ function snapshot(){
  })
  return {data,uploads}
 }
+let restoring=false
 function saveFile(blob,name){
  const a=document.createElement('a')
  a.download=name
@@ -1152,14 +1190,23 @@ async function fullBackup(){
  const status=$('#backup-status'),button=$('#backup-save')
  const current=()=>status.isConnected&&modal.open
  try{
+  let people=null,problem=''
+  try{people=await customerStore.load()}
+  catch(err){problem=err.code==='permission-denied'?'Your Customers page is not switched on, so it is not included.':'Your customers could not be read and are not in this backup. Check your connection and try again.'}
+  if(!current())return
   const {blob,count,missing}=await createBackup(snapshot().data,async d=>{
    if(!current())throw Error('Cancelled')
    return financeDocs.originalFile(d.id)
-  },(n,total)=>{if(current())status.innerHTML=`<p>Collecting file ${n} of ${total}…</p>`})
+  },(n,total)=>{if(current())status.innerHTML=`<p>Collecting file ${n} of ${total}…</p>`},people,id=>{
+   if(!current())throw Error('Cancelled')
+   return customerStore.html(id)
+  })
   if(!current())return
   const save=()=>saveFile(blob,'Velita-backup.zip')
-  status.innerHTML=`<p><b>Your backup is ready with your records and ${plural(count,'attached file')}.</b></p>`
-   +(missing.length?`<p>${plural(missing.length,'file')} could not be read and ${missing.length===1?'is':'are'} not in this backup. Check your connection and try again:</p>${nameList(missing.map(f=>f.name+' · '+f.expense))}`:'')
+  status.innerHTML=`<p><b>Your backup is ready with your records${people?.length?',':' and'} ${plural(count,'attached file')}${people?.length?` and ${plural(people.length,'customer')}`:''}.</b></p>`
+   +(people?.length?'<p>It holds your customers’ usernames and PINs, so keep the file private.</p>':'')
+   +(problem?`<p>${problem}</p>`:'')
+   +(missing.length?`<p>${plural(missing.length,'file')} could not be read and ${missing.length===1?'is':'are'} not in this backup. Check your connection and try again:</p>${nameList(missing.map(f=>f.name+' · '+f.owner))}`:'')
   modal.querySelector('.hint').remove()
   modal.querySelector('.form-buttons .secondary').textContent='Close'
   button.onclick=save
@@ -1231,7 +1278,7 @@ async function flush(){
  }finally{busy=false}
 }
 window.addEventListener('beforeunload',event=>{
- if(savedChanges!==localChanges){event.preventDefault();event.returnValue=true}
+ if(savedChanges!==localChanges||restoring){event.preventDefault();event.returnValue=true}
 })
 window.addEventListener('online',()=>localChanges!==savedChanges?flush():refreshWorkspace())
 window.addEventListener('focus',refreshWorkspace)

@@ -151,3 +151,47 @@ test('visitors get Classic only, and the workspace links to Modern',async()=>{
  assert.equal(await s.isVisible('.looks'),true);assert.equal(await s.locator('html.modern').count(),1)
  assert.deepEqual(errors,[])
 })
+
+test('a removed customer comes back from a backup with their login, website and notes',async()=>{
+ const work=await open('/workspace/#customers','studio-uid'),w=work.page
+ const add=async(name,pin)=>{
+  await w.click('.heading [data-cust=add], .blank [data-cust=add]');await w.fill('[name=name]',name);await w.fill('[name=pin]',pin)
+  await w.setInputFiles('[name=file]',upload(name));await w.waitForFunction(()=>document.querySelector('#fileName').textContent.includes('ready'))
+  await w.click('#panel [type=submit]');await w.waitForFunction(n=>document.querySelector('.who h2')?.textContent===n,name)
+ }
+ await w.waitForSelector('[data-cust=add]')
+ await add('Bakkerij','1357');await add('Kapper','2468')
+ const site=await open('/'),s=site.page
+ await login(s,'bakkerij','1357');await inside(s)
+ await s.click('#notesBtn');await s.fill('#noteText','Warmer brown');await s.click('#noteForm .solid');await s.waitForFunction(()=>document.querySelector('#noteStatus').textContent==='Sent to Velita.')
+
+ await w.click('#save-badge');await w.waitForSelector('[data-action=fullBackup]')
+ const [saved]=await Promise.all([w.waitForEvent('download'),w.click('[data-action=fullBackup]')]),zip=await saved.path()
+ assert.match(await w.textContent('#backup-status'),/customers?\..*keep the file private/s);await work.shot('ws-backup')
+ await w.click('#panel .secondary')
+ await w.click('.people button:has-text("Bakkerij")');await w.click('.who [data-cust=edit]');await w.click('[data-cust=remove]');await w.click('[data-cust=removeNow]')
+ await w.waitForFunction(()=>!document.querySelector('.people').textContent.includes('Bakkerij'))
+ // Changed after the backup, so the restore must leave it as it is.
+ await w.click('.people button:has-text("Kapper")');await w.click('.who [data-cust=edit]');await w.fill('[name=pin]','9753');await w.click('#panel [type=submit]');await w.waitForFunction(()=>!document.querySelector('#panel').open)
+
+ const restore=async()=>{
+  await w.click('#save-badge');await w.click('#panel [data-action=restore]')
+  await w.setInputFiles('#backup-file',{name:'Velita-backup.zip',mimeType:'application/zip',buffer:await readFile(zip)})
+  await w.waitForFunction(()=>/ready to restore|nothing new/.test(document.querySelector('#backup-status').textContent))
+  return w.textContent('#backup-status')
+ }
+ assert.match(await restore(),/1 customer ready to restore.*log in to their demo again:Bakkerij/s);await work.shot('ws-restore')
+ // A connection lost halfway is reported, and restoring again finishes the job.
+ await work.context.route(/documents:commit/,r=>(r.request().postData()||'').includes('velitaLogins/')?r.abort():r.continue())
+ await w.click('#backup-restore');await w.waitForFunction(()=>document.querySelector('#panel').textContent.includes('Some customers were not restored'))
+ await work.context.unroute(/documents:commit/);await w.click('#panel [data-action=close]')
+ await restore();await w.click('#backup-restore');await w.waitForFunction(()=>!document.querySelector('#panel').open)
+ await w.waitForFunction(()=>document.querySelector('.people').textContent.includes('Bakkerij'))
+ await w.click('.people button:has-text("Bakkerij")');assert.equal(await w.textContent('.cnotes p'),'Warmer brown')
+ assert.match(await restore(),/nothing new/);await w.click('#panel [data-action=close]')
+
+ const back=await open('/');await login(back.page,'bakkerij','1357');await inside(back.page)
+ assert.equal(await back.page.frameLocator('#demoFrame').locator('h1').textContent(),'Bakkerij')
+ const kept=await open('/');await login(kept.page,'kapper','2468');await said(kept.page,'match');await login(kept.page,'kapper','9753');await inside(kept.page)
+ for(const {errors} of [work,site,back,kept])assert.deepEqual(errors,[])
+})

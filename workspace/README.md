@@ -14,7 +14,7 @@ Old browser records remain at /workspace/archive/ under the original per-user st
 
 ## Customers
 
-The Customers page (assets/customers.mjs, storage in assets/customers-store.mjs) holds the logins, demo websites and notes behind "Your demo" on velita.co. It saves each change straight to Firestore, apart from the workspace record, so backups and records downloads do not include customers.
+The Customers page (assets/customers.mjs, storage in assets/customers-store.mjs) holds the logins, demo websites and notes behind "Your demo" on velita.co. It saves each change straight to Firestore, apart from the workspace record. Download backup adds them to the ZIP as Velita-customers.json, with uploaded pages under sites/, including usernames and PINs, so keep that file private. Download records only leaves them out. Restoring (assets/customer-backup.mjs) adds only customers whose username and ID are not in use, with the same login, access setting, website and notes.
 
 - velitaCustomers/{id} holds a customer's name, username and PIN. Only the studio account can read it.
 - velitaLogins/{hash} points a hashed username and PIN at a demo.
