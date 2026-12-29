@@ -4,7 +4,7 @@ import {checkLogins,loginKey} from '../../demo-store.mjs?v=1'
 // velitaLogins/{hash}       points a username and PIN at a demo.
 // velitaDemos/{id}          what the customer opens, with site/page and notes under it.
 export async function openCustomers(app){
- const {getFirestore,collection,doc,getDoc,getDocs,updateDoc,writeBatch,deleteField}=await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-lite.js')
+ const {getFirestore,collection,doc,getDoc,getDocs,updateDoc,writeBatch,deleteField,Timestamp}=await import('https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-lite.js')
  const db=getFirestore(app)
  const customer=id=>doc(db,'velitaCustomers',id),demo=id=>doc(db,'velitaDemos',id),page=id=>doc(db,'velitaDemos',id,'site','page')
  const notes=id=>collection(db,'velitaDemos',id,'notes')
@@ -39,6 +39,26 @@ export async function openCustomers(app){
    batch.set(demo(id),shown,{merge:true})
    await batch.commit()
    return id
+  },
+  // Adds a customer from a backup under its old ID. The login comes last and in one step with the customer,
+  // so a restore that stops halfway leaves nothing that works, and running it again finishes the job.
+  async restore(c){
+   if((await getDoc(customer(c.id))).exists())return
+   const time=t=>t===null?null:Timestamp.fromMillis(t)
+   for(let i=0;i<c.notes.length;i+=400){
+    const batch=writeBatch(db)
+    for(const {id,tag,text,done,read,at} of c.notes.slice(i,i+400))batch.set(doc(notes(c.id),id),{tag,text,done,read,at:time(at)})
+    await batch.commit()
+   }
+   const {site}=c,batch=writeBatch(db)
+   if(site?.type==='file')batch.set(page(c.id),{html:site.html})
+   const shown={name:c.name,open:c.active,type:site?.type||null,url:site?.type==='link'?site.url:null,file:site?.type==='file'?site.name:null}
+   if(site?.type==='file')shown.rev=Date.now()
+   if(c.seen!==null)shown.seen=time(c.seen)
+   batch.set(demo(c.id),shown)
+   batch.set(await login(c),{demo:c.id})
+   batch.set(customer(c.id),{name:c.name,username:c.username,pin:c.pin,created:c.created})
+   await batch.commit()
   },
   async setActive(id,open){await updateDoc(demo(id),{open})},
   async setNotes(id,ids,change){

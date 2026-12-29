@@ -1,4 +1,4 @@
-import { test, expect, fillLogin, saved, ada, ben, task, records } from "./harness.mjs";
+import { test, expect, fillLogin, saved, dialog, ada, ben, task, records } from "./harness.mjs";
 
 const attachment = { id: "doc-00000000-0000-4000-8000-000000000001", title: "Receipt", kind: "Receipt", link: "expense-1",
   file: { name: "receipt.txt", size: 4 } };
@@ -61,4 +61,25 @@ test("nothing is copied when a browser file is missing", async ({ page, backend 
   await fillLogin(page, ada);
   await expect(page.locator("#message")).toContainText("Couldn’t open your workspace.");
   expect(backend.record(ada.uid)).toBeNull();
+});
+
+test("older browser records can be added beside synced ones, with their files", async ({ page, backend }) => {
+  backend.seed(ada.uid, records({ tasks: [task(1, "In the account")] }), 5);
+  await saveInBrowser(page, ada.uid, local);
+  await page.goto("/workspace/");
+  await fillLogin(page, ada);
+  const notice = page.locator("#older-records");
+  await expect(notice).toContainText("1 task and 1 expense");
+  await notice.getByRole("button", { name: "Add to workspace" }).click();
+  await dialog(page).getByRole("button", { name: "Add to workspace" }).click();
+  await expect(notice).toBeHidden();
+  await expect(page.locator("#content")).toContainText("Saved in this browser");
+  const { rev, data } = backend.record(ada.uid);
+  expect(rev).toBe(6);
+  expect(data.tasks.map(({ id, title }) => [id, title])).toEqual([[1, "In the account"], [84, "Saved in this browser"]]);
+  expect(data.expenses).toEqual(local.expenses);
+  expect(backend.attachmentPaths(ada.uid)).toHaveLength(1);
+  await page.reload();
+  await saved(page);
+  await expect(notice).toBeHidden();
 });

@@ -1,0 +1,83 @@
+/* Velita has two looks on one page. Classic is the page as it is; modern/modern.css gives the same page its Modern look. */
+/* The switch between them, only on the Modern page for now (see looks.js) */
+html:not(.looks-on) .looks{display:none}
+.looks{display:flex;padding:3px;border-radius:99px;border:1px solid;border-color:color-mix(in srgb,currentColor 32%,transparent);font-size:.9rem;font-weight:600;background:color-mix(in srgb,currentColor 7%,transparent)}
+.looks button{min-height:38px;padding:0 .95rem;border-radius:99px}
+.looks button[aria-pressed=true]{background:linear-gradient(120deg,#ffcaa0,#e27a3d 60%,#ffb582);color:#1d0903;text-shadow:none}
+/* Classic: one clear button per screen */
+.fill,.edge{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 1.7rem;border-radius:99px;font-weight:650;font-size:clamp(1rem,1.12vw,1.25rem);letter-spacing:-.015em;border:1.5px solid var(--paper);transition:background .3s,color .3s,border-color .3s,transform .4s var(--ease)}
+.fill{background:var(--paper);color:#23100a}
+.fill:active,.edge:active{transform:scale(.97)}
+.intro p{max-width:27em}
+.contact{min-height:100svh}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:clamp(1.5rem,2.3vw,3rem);animation:arrive 1.2s .52s var(--ease) both}
+.collection .fill{background:#3d2116;border-color:#3d2116;color:#fff1df}
+@media(hover:hover){.fill:hover,.collection .fill:hover{background:#ffb987;border-color:#ffb987;color:#23100a}.edge:hover{background:#fff1df1f}}
+.contact .invite{margin-top:2rem}.contact-copy .brief{margin-top:0}
+#demoStart{margin-top:.5rem}
+/* The header stays in view, so its backing fades from dark to light at the join between sections */
+#mast::after{content:'';position:absolute;z-index:-1;inset:0 0 -18%;opacity:0;background:linear-gradient(#ffefdf 35%,#ffefdf00);transition:opacity .3s;pointer-events:none}
+#mast.onLight::before{opacity:0;background:linear-gradient(to bottom,#110804e0,transparent)}
+#mast.onLight::after{opacity:1}
+/* Light that travels slowly along the ribbon: a window slides over a brighter copy of the picture, which itself stays put.
+   Only positions change, so the browser never has to paint it again. */
+.ribbon .sheen{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(105deg,#0000 30%,#000 50%,#0000 70%);mask:linear-gradient(105deg,#0000 30%,#000 50%,#0000 70%);transform:translateX(-100%);animation:travel 9s 1.4s cubic-bezier(.45,0,.55,1) infinite;will-change:transform}
+.ribbon .sheen img{transform:translateX(100%);animation:stay 9s 1.4s cubic-bezier(.45,0,.55,1) infinite;will-change:transform}
+@keyframes travel{0%{transform:translateX(-100%)}65%,100%{transform:translateX(100%)}}
+@keyframes stay{0%{transform:translateX(100%)}65%,100%{transform:translateX(-100%)}}
+/* The next section slides over the opening like a sheet */
+.collection{border-radius:clamp(26px,3vw,48px) clamp(26px,3vw,48px) 0 0}
+.triptych .visual{border-radius:clamp(16px,1.5vw,26px)}
+.captag{font-size:clamp(.8125rem,.84vw,1rem);letter-spacing:.05em}
+.triptych p{color:#573826}
+.triptych h3 span{display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;border:1px solid #90472559;transition:background .35s,color .35s,transform .5s}
+.triptych article:hover h3 span{background:#904725;color:#fff1df;transform:none}
+.chapters button,.layer-btn{font-weight:550}
+.menuSound{display:none}
+@media(max-width:1180px){.soundText{display:none}}
+@media(max-width:950px) and (min-width:701px){.looks-on .desktop{position:static;transform:none;margin-left:auto;margin-right:1.4rem}.looks-on .tools .sound{display:none}}
+@media(max-width:800px){
+  /* Work becomes one row to swipe through instead of three screens to scroll */
+  .collection{padding-block:6rem 3.6rem}
+  .collectionhead{margin-bottom:1.4rem;max-width:none}
+  .collectionhead .invite{display:none}
+  .triptych{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--edge);margin:0 calc(var(--edge)*-1);padding:0 var(--edge) 6px;scrollbar-width:none}
+  .triptych::-webkit-scrollbar{display:none}
+  .triptych article{flex:0 0 min(80vw,24rem);max-width:none;margin:0;scroll-snap-align:start}
+  .triptych .visual{aspect-ratio:1.02}
+  .triptych h3{font-size:clamp(2.3rem,10vw,3.2rem)}
+  .captag{margin-top:1rem}
+}
+@media(max-width:700px){
+  .tools{gap:.95rem}.tools .sound{display:none}
+  .topbar{font-size:1rem}
+  .looks button{min-height:36px;padding:0 .72rem;font-size:.875rem}
+  .signature{font-size:2.35rem}
+  .looks-on #toggle{gap:.5rem}.looks-on #toggle i{display:none}
+  .intro{right:var(--edge)}
+  .intro p{font-size:1.09rem;max-width:21rem;margin-top:1.1rem}
+  .actions{gap:.6rem;margin-top:1.35rem}
+  .actions>*{flex:1 1 0;padding:0 .6rem;min-height:52px;font-size:1.02rem;white-space:nowrap}
+  .actions .edge{background:#150805a6}
+  .hero-foot{justify-content:center;font-size:.9rem}.hero-foot .scroll{display:none}
+  .ribbon{inset:40% 0 0}
+  .ribbon .sheen,.ribbon .sheen img{animation-duration:11s}
+  .menuSound{display:flex;align-items:center;min-height:44px;font-weight:550;white-space:nowrap}
+  .menufoot{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1.6rem}
+  #menu .menufoot a{font-size:min(12.4vw,3.6rem)}
+  .demo{padding-top:6.6rem;padding-bottom:calc(min(140vw,58rem)*.79)}
+  .demo-copy .fill{width:100%}
+  #studio{padding-block:6.4rem 3.4rem}
+  .contact{padding-top:6.4rem;min-height:max(100svh,36rem)}
+  .contact .invite .fill{width:100%}.contact .invite{width:100%}
+}
+@media(max-width:365px){.looks button{padding:0 .55rem}.signature{font-size:2.1rem}.tools{gap:.6rem}}
+@media(prefers-reduced-motion:reduce){.ribbon .sheen{display:none}}
+
+/* Changing looks: the new one opens out of the switch, with a rim of liquid copper in front (see looks.js) */
+#toModern[aria-busy=true]{animation:wait 1s ease-in-out infinite alternate}@keyframes wait{to{opacity:.45}}
+#gl,#rim{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+#gl{height:100lvh}/* so that nothing is redrawn at another size when a phone hides its address bar */
+#rim{z-index:50}.turning #rim{display:block;view-transition-name:rim}
+::view-transition-old(root),::view-transition-new(root),::view-transition-old(rim),::view-transition-new(rim),::view-transition-group(rim){animation:none;mix-blend-mode:normal}
+::view-transition-old(rim){display:none}

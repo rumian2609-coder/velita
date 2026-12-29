@@ -2,9 +2,13 @@
 // tabs and browser profiles can share it. It copies the behaviour the workspace
 // relies on: per-document versions, atomic commits with preconditions, Firestore
 // size limits, and access only to the signed-in user's own document tree.
-// It does not evaluate the deployed Firestore rules.
+// It repeats the shape and revision checks from firebase/firestore.rules, but does
+// not run those rules.
 const MAX_DOCUMENT = 1024 * 1024;
 const MAX_COMMIT = 10 * 1024 * 1024;
+
+const MAX_RECORD = 1_000_000;
+const MAX_PART = 384 * 1024;
 
 const clone = (value) => structuredClone(value);
 const failure = (code) => ({ error: { code, message: `Fake Firebase: ${code}` } });
@@ -97,6 +101,13 @@ export class FakeBackend {
       const sizes = writes.map((write) => write.type === "set" ? sizeOf(write.data) : 0);
       if (writes.length > 500 || sizes.some((size) => size > MAX_DOCUMENT)
         || sizes.reduce((a, b) => a + b, 0) > MAX_COMMIT) return failure("invalid-argument");
+      for (const { type, path, data } of writes) {
+        if (type !== "set") continue;
+        const valid = path.includes("/attachments/")
+          ? Buffer.byteLength(data.body?.base64 ?? "", "base64") <= MAX_PART
+          : data.document?.length <= MAX_RECORD && data.revision === (this.documents.get(path)?.data.revision ?? 0) + 1;
+        if (!valid) return failure("permission-denied");
+      }
       for (const write of writes) {
         if (write.type === "set") this.#put(write.path, write.data);
         else this.documents.delete(write.path);

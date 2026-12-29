@@ -1,6 +1,6 @@
 # Local web fonts
 
-These unmodified Latin-subset WOFF2 files were supplied by the official Google Fonts CSS API. All font families below are licensed under the SIL Open Font License, Version 1.1. The complete license follows the notices and sources.
+Unless noted, these unmodified Latin-subset WOFF2 files were supplied by the official Google Fonts CSS API. All font families below are licensed under the SIL Open Font License, Version 1.1. The complete license follows the notices and sources.
 
 ## Copyright notices
 

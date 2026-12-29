@@ -13,7 +13,7 @@ const shots=process.env.SHOTS
 let server,base,browser
 test.before(async()=>{
  server=createServer(async(q,r)=>{
-  let path=new URL(q.url,'http://x').pathname.slice(1);if(!path||path.endsWith('/'))path+='index.html'
+  let path=new URL(q.url,'http://x').pathname.slice(1);if(!path||path.endsWith('/'))path+='index.html';else if(!extname(path))path+='.html' // as GitHub Pages does
   try{const body=await readFile(new URL(path,root));r.writeHead(200,{'content-type':types[extname(path)]||'application/octet-stream'}).end(body)}catch{r.writeHead(404).end()}
  })
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok))
@@ -54,7 +54,7 @@ async function login(page,user,pin){
  if(await page.isVisible('#demoStart'))await page.click('#demoStart')
  await page.fill('#demoUser',user);await page.fill('#demoPin',pin);await page.click('#demoForm .solid')
 }
-const inside=page=>page.waitForFunction(()=>location.hash==='#preview'&&!document.querySelector('#viewer').hidden)
+const inside=page=>page.waitForFunction(()=>location.pathname==='/preview'&&!document.querySelector('#viewer').hidden)
 const said=(page,part)=>page.waitForFunction(p=>document.querySelector('#demoError').textContent.includes(p),part)
 const upload=text=>({name:'shop.html',mimeType:'text/html',buffer:Buffer.from(`<!doctype html><meta charset=utf-8><title>Shop</title><style>body{background:#bfe3ff;font:40px sans-serif}</style><h1>${text}</h1><a href="#end">End</a><div style="height:3000px"></div><p id=end>End</p><script>let s;try{localStorage.x=1;s='open'}catch{s='apart'}document.querySelector('h1').dataset.store=s</script>`)})
 
@@ -70,7 +70,7 @@ test('a customer added in the workspace can log in, and their notes come back',a
  await w.click('[data-cust=invite]');assert.match(await w.evaluate(()=>navigator.clipboard.readText()),/Username: cafe-zoe-i\nPIN: 4816/)
 
  const site=await open('/'),s=site.page
- await s.click('.desktop a[href="#demo"]');await s.waitForTimeout(900)
+ await s.click('.desktop a[href="/demo"]');await s.waitForTimeout(900)
  await login(s,'cafe-zoe-i','1111');await said(s,'match')
  await login(s,'Cafe-Zoe-I ','4816');await inside(s);await s.waitForTimeout(700)
  const frame=s.frameLocator('#demoFrame')
@@ -139,4 +139,59 @@ test('a lost connection keeps what was typed',async()=>{
  await login(page,'madelief','2580')
  await page.waitForFunction(()=>document.querySelector('#demoError').textContent.includes('connection'),null,{timeout:30000})
  assert.equal(await page.inputValue('#demoPin'),'2580')
+})
+
+test('visitors get Classic only, and the workspace links to Modern',async()=>{
+ const {page:w,errors,shot}=await open('/workspace/#links','studio-uid')
+ const link=w.locator('.page-link a',{hasText:'Modern homepage'})
+ assert.equal(await link.getAttribute('href'),'https://www.velita.co/modern/');await shot('ws-links')
+ const {page:s}=await open('/')
+ assert.equal(await s.isVisible('.looks'),false);assert.equal(await s.locator('html.modern').count(),0)
+ await s.goto(base+'/modern/');await s.waitForURL('**/?look=modern')
+ assert.equal(await s.isVisible('.looks'),true);assert.equal(await s.locator('html.modern').count(),1)
+ assert.deepEqual(errors,[])
+})
+
+test('a removed customer comes back from a backup with their login, website and notes',async()=>{
+ const work=await open('/workspace/#customers','studio-uid'),w=work.page
+ const add=async(name,pin)=>{
+  await w.click('.heading [data-cust=add], .blank [data-cust=add]');await w.fill('[name=name]',name);await w.fill('[name=pin]',pin)
+  await w.setInputFiles('[name=file]',upload(name));await w.waitForFunction(()=>document.querySelector('#fileName').textContent.includes('ready'))
+  await w.click('#panel [type=submit]');await w.waitForFunction(n=>document.querySelector('.who h2')?.textContent===n,name)
+ }
+ await w.waitForSelector('[data-cust=add]')
+ await add('Bakkerij','1357');await add('Kapper','2468')
+ const site=await open('/'),s=site.page
+ await login(s,'bakkerij','1357');await inside(s)
+ await s.click('#notesBtn');await s.fill('#noteText','Warmer brown');await s.click('#noteForm .solid');await s.waitForFunction(()=>document.querySelector('#noteStatus').textContent==='Sent to Velita.')
+
+ await w.click('#save-badge');await w.waitForSelector('[data-action=fullBackup]')
+ const [saved]=await Promise.all([w.waitForEvent('download'),w.click('[data-action=fullBackup]')]),zip=await saved.path()
+ assert.match(await w.textContent('#backup-status'),/customers?\..*keep the file private/s);await work.shot('ws-backup')
+ await w.click('#panel .secondary')
+ await w.click('.people button:has-text("Bakkerij")');await w.click('.who [data-cust=edit]');await w.click('[data-cust=remove]');await w.click('[data-cust=removeNow]')
+ await w.waitForFunction(()=>!document.querySelector('.people').textContent.includes('Bakkerij'))
+ // Changed after the backup, so the restore must leave it as it is.
+ await w.click('.people button:has-text("Kapper")');await w.click('.who [data-cust=edit]');await w.fill('[name=pin]','9753');await w.click('#panel [type=submit]');await w.waitForFunction(()=>!document.querySelector('#panel').open)
+
+ const restore=async()=>{
+  await w.click('#save-badge');await w.click('#panel [data-action=restore]')
+  await w.setInputFiles('#backup-file',{name:'Velita-backup.zip',mimeType:'application/zip',buffer:await readFile(zip)})
+  await w.waitForFunction(()=>/ready to restore|nothing new/.test(document.querySelector('#backup-status').textContent))
+  return w.textContent('#backup-status')
+ }
+ assert.match(await restore(),/1 customer ready to restore.*log in to their demo again:Bakkerij/s);await work.shot('ws-restore')
+ // A connection lost halfway is reported, and restoring again finishes the job.
+ await work.context.route(/documents:commit/,r=>(r.request().postData()||'').includes('velitaLogins/')?r.abort():r.continue())
+ await w.click('#backup-restore');await w.waitForFunction(()=>document.querySelector('#panel').textContent.includes('Some customers were not restored'))
+ await work.context.unroute(/documents:commit/);await w.click('#panel [data-action=close]')
+ await restore();await w.click('#backup-restore');await w.waitForFunction(()=>!document.querySelector('#panel').open)
+ await w.waitForFunction(()=>document.querySelector('.people').textContent.includes('Bakkerij'))
+ await w.click('.people button:has-text("Bakkerij")');assert.equal(await w.textContent('.cnotes p'),'Warmer brown')
+ assert.match(await restore(),/nothing new/);await w.click('#panel [data-action=close]')
+
+ const back=await open('/');await login(back.page,'bakkerij','1357');await inside(back.page)
+ assert.equal(await back.page.frameLocator('#demoFrame').locator('h1').textContent(),'Bakkerij')
+ const kept=await open('/');await login(kept.page,'kapper','2468');await said(kept.page,'match');await login(kept.page,'kapper','9753');await inside(kept.page)
+ for(const {errors} of [work,site,back,kept])assert.deepEqual(errors,[])
 })

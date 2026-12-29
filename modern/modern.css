@@ -1,0 +1,29 @@
+/* The Modern look: the same page as Classic in other clothes. Nothing here may move or resize anything, so that every word stays in its place when the look changes. */
+.modern{background:#0b0402;scrollbar-color:#6b3a22 #0b0402}
+.modern #gl{display:block;opacity:0;transition:opacity .7s}.modern.living #gl{opacity:1}
+.modern :is(#mast,#mast.onLight){color:var(--paper)}
+.modern #mast::before,.modern #mast.onLight::before{background:linear-gradient(#0b0402e0,#0b0402a6 55%,#0b040200)}
+.modern .location{text-shadow:0 0 3px #1f0a04,0 0 12px #1f0a04}
+.modern #mast.away::before{opacity:1}.modern #mast.onLight::after{opacity:0}
+
+/* Without live copper (.pictures) the pictures of Classic stay */
+.modern:not(.pictures) :is(.hero,.demo,.contact){background:none}
+.modern:not(.pictures) :is(.stage,.hall,.closeup,.model .object){visibility:hidden}
+.modern:not(.pictures) :is(.stage *,.hall *,.plinth,.presented .model){animation:none!important}
+.modern:not(.pictures) .triptych .visual{background:none;isolation:auto}.modern:not(.pictures) .triptych .visual::before,.modern:not(.pictures) .triptych .visual>*{visibility:hidden}
+.modern :is(.paper,.plinth){visibility:hidden}
+
+.modern :is(.collection,#studio){background:none;color:var(--paper)}
+.modern.pictures :is(.collection,#studio){background:linear-gradient(130deg,#2c130a,#120604)}
+.modern :is(.collection,#studio .page) em{color:#ffcfa8}
+.modern .captag{color:#eba67c}.modern .collection small{color:#e6cdbb}.modern .triptych p{color:#e6cdbb}
+.modern .triptych h3 span{color:#ffcfa8;border-color:#ffcfa859}.modern .triptych article:hover h3 span{background:#ffcfa8;color:#23100a}
+.modern .collection .fill{background:var(--paper);border-color:var(--paper);color:#23100a}
+@media(hover:hover){.modern .collection .fill:hover{background:#ffb987;border-color:#ffb987}}
+.modern .chapters{box-shadow:inset 0 -1px 0 #ffe0c62e}.modern .chapters button{color:#d3a88d}.modern .chapters button[aria-selected=true],.modern .chapters button:hover{color:var(--paper)}.modern .chapters i{background:#ffb987}
+.modern .choices button::before{box-shadow:inset 0 0 0 1px #ffe0c640}.modern .choices button[aria-pressed=true]::before{outline-color:#ffcfa8}
+.modern :is(.hero,.demo,.studio,.contact) p{text-shadow:0 0 22px #0b0402}
+
+.modern #enquiry{background:#1c0c07;color:var(--paper);color-scheme:dark}.modern #enquiry em,.modern #compose{color:#ffb987}
+.modern #enquiry :is(select,input,textarea){color:var(--paper);border-color:#ffdcbd66}.modern #enquiry select{background-color:#1c0c07}.modern #enquiry option{background:#1c0c07}.modern #enquiry .review{color:#e6cdbb;border-color:#ffb987}.modern #enquiry .review strong{color:var(--paper)}.modern #enquiry ::placeholder{color:#b89582}
+.modern #enquiry :focus-visible{outline-color:#ffb987}
