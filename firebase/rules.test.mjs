@@ -105,3 +105,9 @@ test('the owner can remove an attachment, which deletes all of its pieces',async
  assert.equal(await store.save(without,1,[]),2)
  for(const n of [0,1])assert.equal((await getDoc(part(owner.db,n))).exists(),false)
 })
+
+test('the owner can remove an uploaded file that no saved record uses',async()=>{
+ const {rev,data}=await store.load(),unused='doc-00000000-0000-4000-8000-000000000002'
+ assert.equal(await store.save(data,rev,[[unused,file]],true),rev+1)
+ for(const n of [0,1])assert.equal((await getDoc(doc(record(owner.db),'attachments',unused+'-'+n))).exists(),false)
+})

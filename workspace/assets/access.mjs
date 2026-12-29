@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js'
 import { getAuth,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js'
-import { openStorage } from './studio-store.mjs?v=3'
+import { openStorage } from './studio-store.mjs?v=4'
 import { openCustomers } from './customers-store.mjs?v=2'
 
 const firebaseConfig = {
@@ -19,6 +19,7 @@ const email=el('workEmail'),password=el('pass'),forgot=el('forgot'),login=el('lo
 const message=el('message'),form=el('loginForm')
 let mounted=null,opening=false
 function state(text='',pending=false){
+ form.noValidate=false
  message.textContent=text
  login.disabled=forgot.disabled=pending
  login.querySelector('span').textContent=pending?'Please wait…':'Sign in'
@@ -69,7 +70,7 @@ async function open(user){
  password.value=''
  try{
   const [studio,store,customers,layout,finance,people]=await Promise.all([
-   import('./studio.mjs?v=8'),openStorage(app,user.uid),openCustomers(app),
+   import('./studio.mjs?v=9'),openStorage(app,user.uid),openCustomers(app),
    sheet('studio.css'),sheet('finance.css'),sheet('customers.css')
   ])
   if(auth.currentUser?.uid!==user.uid){location.reload();return}
@@ -86,6 +87,8 @@ async function open(user){
   }else{
    state('Couldn’t open your workspace. Check the connection and try again.')
    login.querySelector('span').textContent='Try again'
+   // Already signed in, so trying again needs no password.
+   form.noValidate=true
   }
  }finally{opening=false}
 }

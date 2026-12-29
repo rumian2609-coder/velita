@@ -96,14 +96,33 @@ test("a save whose reply was lost is recognised on retry", async ({ page, backen
   expect(titles(backend)).toEqual(["Saved silently"]);
 });
 
-test("an edit after a save whose reply was lost is not a conflict with itself", async ({ page, backend }) => {
-  test.fail(true, "Known bug: the workspace mistakes its own earlier save for someone else's");
+test("edits after saves whose replies were lost are not a conflict with themselves", async ({ page, backend }) => {
   await signIn(page);
   backend.failNext("commit", "unavailable", { applied: true });
   await addTask(page, "Saved silently");
   await expect(badge(page)).toHaveText("Unsaved");
+  backend.failNext("commit", "unavailable", { applied: true });
+  await addTask(page, "Lost again");
+  await expect.poll(() => backend.record(ada.uid).rev).toBe(2);
+  await expect(badge(page)).toHaveText("Unsaved");
   await addTask(page, "Edited afterwards");
-  await expect(badge(page)).toHaveText("Synced", { timeout: 2000 });
+  await saved(page);
+  expect(backend.record(ada.uid).rev).toBe(3);
+  expect(titles(backend)).toEqual(["Edited afterwards", "Lost again", "Saved silently"]);
+});
+
+test("another device's change after a lost reply is still a conflict", async ({ newProfile, backend }) => {
+  const [one, two] = await twoDevices(newProfile, backend, { tasks: [task(1, "Shared")] });
+  backend.failNext("commit", "unavailable", { applied: true });
+  await addTask(one, "Saved silently");
+  await expect(badge(one)).toHaveText("Unsaved");
+  await refocus(two);
+  await expect(two.locator("#content")).toContainText("Saved silently");
+  await addTask(two, "From device two");
+  await saved(two);
+  await addTask(one, "Edited afterwards");
+  await expect(warning(one)).toContainText("Newer records exist.");
+  expect(titles(backend)).toEqual(["From device two", "Saved silently", "Shared"]);
 });
 
 test("another device's change appears on return and within 30 seconds", async ({ newProfile, backend }) => {

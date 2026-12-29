@@ -123,14 +123,13 @@ test("an account switch while the workspace is opening never shows the first acc
 });
 
 test("if the workspace fails to open, Try again opens it", async ({ page }) => {
-  test.fail(true, "Known bug: the password was cleared but is still required, so the browser blocks Try again");
   let failed = false;
   await page.context().route("**/finance.css?*", (route) => failed ? route.continue() : (failed = true, route.abort()));
   await page.goto("/workspace/");
   await fillLogin(page, ada);
   await expect(page.locator("#message")).toContainText("Couldn’t open your workspace.");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(badge(page)).toBeVisible({ timeout: 2000 });
+  await expect(badge(page)).toBeVisible();
 });
 
 test("a failed first load offers a retry instead of an empty workspace", async ({ page, backend }) => {

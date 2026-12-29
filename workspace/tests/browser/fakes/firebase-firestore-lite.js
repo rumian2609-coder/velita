@@ -50,6 +50,9 @@ export function writeBatch() {
       if (committed) throw new Error("A write batch can no longer be used after commit() has been called.");
       writes.push(set(ref, data));
     },
+    delete(ref) {
+      writes.push({ type: "delete", path: ref.path });
+    },
     async commit() {
       committed = true;
       if (writes.length) await call({ op: "commit", writes });
