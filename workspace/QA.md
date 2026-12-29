@@ -6,7 +6,7 @@ Last updated 29 December 2026. This covers the current workspace at `/workspace/
 
 - The current workspace syncs tasks, notes, expenses, attachments and activity to the signed-in account through Firestore. Each account has its own record at `velitaStaff/{uid}`, and files are stored in 384 KB parts beneath it.
 - Other devices pick up a change when their tab regains focus, or within 30 seconds. A refresh waits while a dialog is open or a change is unsaved.
-- Every save checks the revision it started from. If another device saved first, the save is refused and the edits stay in the tab, where they can be downloaded.
+- Every save checks the revision it started from. If another device saved first, the save is refused and the edits stay in the tab, where they can be downloaded. A save that arrived although its reply was lost is recognised as the tab's own. Files uploaded for a refused save are removed again.
 - Records saved in a browser before syncing was switched on are copied only when the account is still empty. If the account already has records, a notice offers to download the browser's records or add them beside the synced ones.
 - A downloaded backup holds the records and attached files, and customers if that page is switched on. Restoring one only adds records and never changes existing ones.
 - Customers, their logins, demo sites and notes are saved apart from the workspace record. README.md describes them.
@@ -23,7 +23,7 @@ npx playwright install chromium
 npm test
 ```
 
-**Browser tests (44), `tests/browser/`.** These open the real sign-in page and workspace in Chromium. Firebase is replaced by an in-memory fake, and any request to another host is blocked and fails the test, so live data is never touched.
+**Browser tests (47), `tests/browser/`.** These open the real sign-in page and workspace in Chromium. Firebase is replaced by an in-memory fake, and any request to another host is blocked and fails the test, so live data is never touched.
 
 | File | Covers |
 | --- | --- |
@@ -39,12 +39,7 @@ npm test
 
 ## Known bugs
 
-Each has a test marked `test.fail`, which describes the correct behaviour. When the bug is fixed, that test reports an unexpected pass, and the `test.fail` line should be removed.
-
-1. **An edit after a lost reply looks like a conflict.** If a save reaches the server but its reply is lost, and another edit is made before retrying, the workspace reports "Newer records exist" about its own save. The later edit can then only be downloaded, not saved.
-2. **Try again does nothing after the workspace fails to open.** The password field has been cleared but is still required, so the browser blocks the button until a password is typed. Reloading the page works.
-3. **Typing `1.234,50` as an amount is refused.** The first dot becomes a comma while typing. Pasting the same amount works, as does typing `1234,50`.
-4. **Files from a refused save are left behind.** Attachments are uploaded before the conflict check, so a conflict leaves unused file parts in the account's storage.
+None recorded. A new one gets a test marked `test.fail` that describes the correct behaviour, and an entry here. When the bug is fixed, that test reports an unexpected pass, and the `test.fail` line should be removed.
 
 ## Not covered
 

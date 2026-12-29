@@ -75,14 +75,18 @@ test("a pasted Dutch amount with a thousands separator is understood", async ({ 
   expect(expenses(backend)[0].amount).toBe(123450);
 });
 
-test("a typed Dutch amount with a thousands separator is understood", async ({ page, backend }) => {
-  test.fail(true, "Known bug: the first dot is turned into a comma while typing, so 1.234,50 is refused");
+test("amounts can be typed with a thousands separator, a decimal comma or a decimal dot", async ({ page, backend }) => {
   await signIn(page, ada, "#finance");
   await openForm(page);
   await dialog(page).getByLabel("Description").fill("Laptop");
-  await amount(page).pressSequentially("1.234,50");
+  for (const [typed, shown] of [["12.50", "12,50"], ["12,5", "12,50"], ["1.234", "1234,00"], ["1.234,50", "1234,50"]]) {
+    await amount(page).fill("");
+    await amount(page).pressSequentially(typed);
+    await amount(page).blur();
+    await expect(amount(page), typed).toHaveValue(shown);
+  }
+  await expect(dialog(page).getByLabel("Included VAT (€)")).toHaveValue("214,25");
   await submit(page);
-  await expect(dialog(page)).toBeHidden({ timeout: 2000 });
   await saved(page);
   expect(expenses(backend)[0].amount).toBe(123450);
 });
@@ -220,7 +224,6 @@ test("a failed upload does not save an expense that points to a missing file", a
 });
 
 test("a conflicting save leaves no orphaned attachment parts", async ({ newProfile, backend }) => {
-  test.fail(true, "Known bug: files are uploaded before the conflict check and never cleaned up");
   backend.seed(ada.uid, records());
   const one = await (await newProfile()).newPage(), two = await (await newProfile()).newPage();
   await signIn(one, ada, "#finance");
@@ -230,4 +233,41 @@ test("a conflicting save leaves no orphaned attachment parts", async ({ newProfi
   await addPurchase(two, "Loser", "10,00", [textFile("receipt.txt", "Paid")]);
   await expect(warning(two)).toContainText("Newer records exist.");
   expect(backend.attachmentPaths(ada.uid)).toEqual([]);
+});
+
+test("an attachment uploaded just before a conflict is removed again", async ({ newProfile, backend }) => {
+  backend.seed(ada.uid, records());
+  const one = await (await newProfile()).newPage(), two = await (await newProfile()).newPage();
+  await signIn(one, ada, "#finance");
+  await signIn(two, ada, "#finance");
+  const upload = backend.holdNext("commit");
+  await addPurchase(two, "Loser", "10,00", [textFile("receipt.txt", "Paid")]);
+  await upload.reached;
+  await addPurchase(one, "Winner", "10,00", [textFile("winner.txt", "Paid")]);
+  await saved(one);
+  upload.release();
+  await expect(warning(two)).toContainText("Newer records exist.");
+  const kept = expenses(backend).flatMap((expense) => expense.attachments.map(({ id }) => `velitaStaff/${ada.uid}/attachments/${id}-0`));
+  expect(kept).toHaveLength(1);
+  await expect.poll(() => backend.attachmentPaths(ada.uid)).toEqual(kept);
+});
+
+test("a conflict never removes a file that a save with a lost reply delivered", async ({ newProfile, backend }) => {
+  backend.seed(ada.uid, records());
+  const one = await (await newProfile()).newPage(), two = await (await newProfile()).newPage();
+  await signIn(one, ada, "#finance");
+  // The upload is the first commit. Its record is the second, and that reply is lost.
+  const upload = backend.holdNext("commit");
+  await addPurchase(one, "Paper", "12,10", [textFile("receipt.txt", "Paid")]);
+  await upload.reached;
+  backend.failNext("commit", "unavailable", { applied: true, after: 1 });
+  upload.release();
+  await expect(badge(one)).toHaveText("Unsaved");
+  await signIn(two, ada, "#finance");
+  await addPurchase(two, "Pens", "5,00");
+  await saved(two);
+  await warning(one).getByRole("button", { name: "Try again" }).click();
+  await expect(warning(one)).toContainText("Newer records exist.");
+  expect(expenses(backend).map(({ title }) => title)).toEqual(["Pens", "Paper"]);
+  expect(backend.attachmentPaths(ada.uid)).toHaveLength(1);
 });

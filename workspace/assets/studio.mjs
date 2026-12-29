@@ -564,11 +564,6 @@ const financeDocs=(()=>{
   const el=ev.target,form=el.form
   if(form?.dataset.form!=='expense')return
   if(el.id==='fx-query')return currencyResults()
-  if(el.classList.contains('money')&&el.value.includes('.')&&!el.value.includes(',')&&!/^\d{1,3}(\.\d{3})+$/.test(el.value)){
-   const pos=el.selectionStart
-   el.value=el.value.replace('.',',')
-   el.setSelectionRange(pos,pos)
-  }
   update(form,el.name)
  })
  document.addEventListener('focusin',ev=>{
@@ -1264,7 +1259,7 @@ async function flush(){
  try{
   while(savedChanges!==localChanges){
    const change=localChanges,{data,uploads}=snapshot()
-   const newRev=await store.save(JSON.parse(data).data,version,uploads)
+   const newRev=await store.save(JSON.parse(data).data,version,uploads,true)
    for(const [id] of uploads)uploadCache.add(id)
    version=newRev
    savedChanges=change

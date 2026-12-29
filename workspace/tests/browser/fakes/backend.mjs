@@ -31,9 +31,12 @@ export class FakeBackend {
     this.accounts.set(email, { uid, email, password, displayName });
   }
 
-  /** Fail the next matching operation. applied: the write lands but its reply is lost. */
-  failNext(op, code, { applied = false } = {}) {
-    this.#faults.push({ op, code, applied });
+  /**
+   * Fail the next matching operation, or a later one when after skips some first.
+   * applied: the write lands but its reply is lost.
+   */
+  failNext(op, code, { applied = false, after = 0 } = {}) {
+    this.#faults.push({ op, code, applied, after });
   }
 
   /** Make the next matching operation wait. Returns { reached, release }. */
@@ -70,7 +73,7 @@ export class FakeBackend {
       hold.arrived();
       await hold.released;
     }
-    const index = this.#faults.findIndex((fault) => fault.op === op);
+    const index = this.#faults.findIndex((fault) => fault.op === op && fault.after-- <= 0);
     const fault = index >= 0 ? this.#faults.splice(index, 1)[0] : null;
     if (fault && !fault.applied) return failure(fault.code);
     const result = this.#apply(op, uid, request);

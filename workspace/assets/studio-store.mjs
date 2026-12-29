@@ -90,6 +90,20 @@ async function firestoreStore(app,uid){
    if(i%12===11||offset+fileSize>=file.size){await batch.commit();batch=writeBatch(db)}
   }
  }
+ // Saves sent since the last confirmed one. A lost reply leaves it unknown which of them arrived.
+ const sent=new Set()
+ // Files this tab uploaded for a save that is not confirmed yet.
+ const uploaded=new Map()
+ async function removeUnused(kept){
+  for(const [id,size] of uploaded){
+   if(!kept.has(id))try{
+    const batch=writeBatch(db)
+    for(let i=0;i<Math.ceil(size/fileSize);i++)batch.delete(part(id,i))
+    await batch.commit()
+   }catch{continue}
+   uploaded.delete(id)
+  }
+ }
  const cloud={
   cloud:true,
   async load(){return unpack(await getDoc(root))},
@@ -104,22 +118,41 @@ async function firestoreStore(app,uid){
    if(result.size!==size)throw Error('File incomplete')
    return result
   },
-  async save(data,rev,uploads){
+  // own: the uploads exist only in this tab, so a refused save may remove them again.
+  async save(data,rev,uploads,own=false){
    check({data,rev})
    const document=JSON.stringify(data)
    if(new TextEncoder().encode(document).length>1000000)throw Object.assign(Error('Storage limit'),{code:'size'})
-   for(const [id,file] of uploads)await writeFile(id,file)
    const next=files(data)
-   return runTransaction(db,async tx=>{
-    const before=unpack(await tx.get(root))
-    if(before.rev===rev+1&&JSON.stringify(before.data)===document)return before.rev
-    if(before.rev!==rev)throw conflict()
-    for(const [id,size] of files(before.data))if(!next.has(id)){
-     for(let i=0;i<Math.ceil(size/fileSize);i++)tx.delete(part(id,i))
+   let before
+   const refuseNewer=()=>{if(before.rev!==rev&&!(before.rev>rev&&sent.has(JSON.stringify(before.data))))throw conflict()}
+   try{
+    if(uploads.length){
+     before=unpack(await getDoc(root))
+     refuseNewer()
+     for(const [id,file] of uploads){
+      if(own)uploaded.set(id,file.size)
+      await writeFile(id,file)
+     }
     }
-    tx.set(root,{document,revision:rev+1})
-    return rev+1
-   })
+    sent.add(document)
+    const saved=await runTransaction(db,async tx=>{
+     before=unpack(await tx.get(root))
+     refuseNewer()
+     if(before.rev>rev&&JSON.stringify(before.data)===document)return before.rev
+     for(const [id,size] of files(before.data))if(!next.has(id)){
+      for(let i=0;i<Math.ceil(size/fileSize);i++)tx.delete(part(id,i))
+     }
+     tx.set(root,{document,revision:before.rev+1})
+     return before.rev+1
+    })
+    sent.clear()
+    await removeUnused(next)
+    return saved
+   }catch(err){
+    if(err.code==='conflict')await removeUnused(files(before.data))
+    throw err
+   }
   }
  }
  return cloud
