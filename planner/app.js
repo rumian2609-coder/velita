@@ -339,7 +339,9 @@ function fset(f,v){if(sheetView===viewCompose){draft.touch[f]=1;draft.t[f]=v;ret
 // a sheet that is sliding away no longer listens, so a double tap can't press things twice
 for(const n of['click','submit','input','change'])document.addEventListener(n,e=>{if(dlg.open&&!sheetView&&body.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled||swallow){if(swallow){e.preventDefault();e.stopPropagation()}return}const f=ACT[b.dataset.a];if(f){if(b.nodeName!=='LABEL')e.preventDefault();f(b.dataset,b,e)}},true);
-let swallow=false;const eat=()=>{swallow=true;setTimeout(()=>swallow=false,60)};
+// the click that ends a drag or a swipe isn't a press. The next press starts fresh, even on a phone too busy to run the timer.
+let swallow=false,eaten;const eat=()=>{swallow=true;clearTimeout(eaten);eaten=setTimeout(()=>swallow=false,350)};
+addEventListener('pointerdown',()=>{swallow=false},true);
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,k=f.dataset.f,el=n=>f.elements.namedItem(n),v=n=>el(n)?.value.trim()||'';
   if(k==='add')addAll();
   else if(k==='welcome'){begin({...empty(v('name').slice(0,40)),look:wel.look})}

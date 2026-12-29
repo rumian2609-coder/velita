@@ -320,6 +320,31 @@ test("the week and month let plans be dragged, stretched and added", async ({ pa
   expect((await saved(page)).tasks[1]).toMatchObject({ title: "Tea", date: "2026-03-25", time: 600 });
 });
 
+test("a press right after a drag still counts, however slow the device", async ({ page }) => {
+  await open(page, { tasks: [plan("Client call", { time: 660, dur: 60 })] }, "#calendar");
+  await page.getByRole("button", { name: "Week", exact: true }).click();
+  const a = await page.locator(".ev", { hasText: "Client call" }).boundingBox(), b = await page.locator('[data-col="2026-03-13"]').boundingBox();
+  // timers that never get their turn stand in for a busy phone
+  await page.evaluate(() => { window.setTimeout = () => 0; });
+  await page.mouse.move(a.x + 40, a.y + a.height - 4);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 40, a.y + a.height + 48, { steps: 6 });
+  await page.mouse.up();
+  await expect(sheet(page)).toBeHidden();
+  await page.mouse.click(b.x + 60, b.y + 52 * 10 + 5);
+  await expect(sheet(page).getByLabel("Time", { exact: true })).toHaveValue("10:00");
+});
+
+test("an item can be removed while it is still being typed in", async ({ page }) => {
+  await open(page, { lists: [{ id: "l1", kind: "list", title: "Trip", items: [{ id: "i1", t: "Map", d: false }, { id: "i2", t: "Socks", d: false }] }] }, "#lists");
+  await page.getByRole("button", { name: /Trip/ }).click();
+  await sheet(page).locator('[data-it="i1"]').fill("Old map");
+  // on an iPhone a press on a button leaves the cursor where it was
+  await sheet(page).getByRole("button", { name: "Remove Map" }).evaluate(button => button.click());
+  await expect(sheet(page).locator("[data-it]")).toHaveCount(1);
+  expect((await saved(page)).lists[0].items.map(({ t }) => t)).toEqual(["Socks"]);
+});
+
 test("the day turns over at midnight", async ({ page }) => {
   await open(page, { tasks: [plan("Tomorrow's plan", { date: TOMORROW })] });
   await expect(row(page, "Tomorrow's plan")).toHaveCount(0);

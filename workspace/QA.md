@@ -23,7 +23,7 @@ npx playwright install chromium
 npm test
 ```
 
-**Browser tests (75), `tests/browser/`.** These open the real sign-in page, workspace and planner in Chromium. Firebase is replaced by an in-memory fake, and any request to another host is blocked and fails the test, so live data is never touched.
+**Browser tests (77), `tests/browser/`.** These open the real sign-in page, workspace and planner in Chromium. Firebase is replaced by an in-memory fake, and any request to another host is blocked and fails the test, so live data is never touched.
 
 | File | Covers |
 | --- | --- |

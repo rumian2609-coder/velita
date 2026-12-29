@@ -16,7 +16,13 @@ function moon(p,cls=''){p=Math.max(0,Math.min(1,p));const r=8,k=Math.cos(p*Math.
 
 // Change only what differs, so ticks and bars glide to their new state and nothing blinks.
 const kOf=n=>n.nodeType===1?n.getAttribute('data-k')||n.id||null:null;
-function morph(el,html){const t=document.createElement('template');t.innerHTML=html;syncTree(el,t.content)}
+// Taking away a field that was being typed in saves it, which asks for a new drawing. That one waits until this one is done.
+let waiting=null;
+function morph(el,html){
+  if(waiting){waiting.set(el,html);return}
+  const put=(el,html)=>{const t=document.createElement('template');t.innerHTML=html;syncTree(el,t.content)};
+  waiting=new Map();try{put(el,html);for(const[e,h]of waiting){waiting.delete(e);put(e,h)}}finally{waiting=null}
+}
 function syncTree(a,b){
   const keyed=new Map();for(const c of a.childNodes){const k=kOf(c);if(k)keyed.set(k,c)}
   let cur=a.firstChild;
