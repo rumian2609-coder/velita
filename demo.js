@@ -30,20 +30,25 @@
  pin.oninput=()=>{pin.value=pin.value.replace(/\D/g,'');problem('')};
  const submit=form.querySelector('.solid'),submitText=submit.innerHTML;
  const offline='We couldn’t check your login. Check your connection and try again.',paused='This demo is closed for now. Write to hello@velita.co and we’ll help.';
+ // Finds the demo that belongs to a login. Throws an error whose message can be shown, with the field it is about.
+ async function login(username,code){
+  const fail=(message,field)=>Object.assign(Error(message),{field}),name=username.trim().toLowerCase();
+  if(!name)throw fail('Enter the username we gave you.','user');
+  if(code.length<4)throw fail('Enter all 4 numbers of your PIN.','pin');
+  let api,key,demo;
+  try{api=await remote();key=await api.loginKey(name,code);demo=await api.openDemo(key)}
+  catch(err){throw fail(err.code==='paused'?paused:offline)}
+  if(!demo)throw fail('That username and PIN don’t match. Check them and try again.');
+  if(!hasPage(demo))throw fail('Your demo isn’t ready yet. We’ll let you know when it is.','user');
+  open=demo;saved=key;store.set('login',key);
+  api.markOpened(demo.id).catch(()=>{});
+  frame();
+ }
  form.onsubmit=async e=>{
   e.preventDefault();if(submit.disabled||busy)return;
-  const name=user.value.trim().toLowerCase();
-  if(!name)return problem('Enter the username we gave you.',user);
-  if(pin.value.length<4)return problem('Enter all 4 numbers of your PIN.',pin);
   submit.disabled=true;submit.textContent='Checking…';
-  try{
-   const {loginKey,openDemo,markOpened}=await remote(),key=await loginKey(name,pin.value),demo=await openDemo(key);
-   if(!demo)return problem('That username and PIN don’t match. Check them and try again.');
-   if(!hasPage(demo))return problem('Your demo isn’t ready yet. We’ll let you know when it is.',user);
-   open=demo;saved=key;store.set('login',key);pin.value='';
-   markOpened(demo.id).catch(()=>{});
-   enter();
-  }catch(err){problem(err.code==='paused'?paused:offline)}
+  try{await login(user.value,pin.value);pin.value='';enter()}
+  catch(err){problem(err.message,{user,pin}[err.field])}
   finally{submit.disabled=false;submit.innerHTML=submitText}
  };
  const hasPage=demo=>demo.type==='file'?!!demo.html:/^https:\/\//.test(demo.url||'');
@@ -61,17 +66,17 @@
  },{passive:true});
  async function enter(){
   if(busy)return;
-  frame();
   if(calm.matches)return go('preview');
   busy=true;document.activeElement.blur();
   try{
    section.scrollIntoView({behavior:'smooth',block:wide.matches?'start':'end'});
    await wait(Math.abs(section.getBoundingClientRect()[wide.matches?'top':'bottom']-(wide.matches?0:innerHeight))>12?480:0);
-   let filmed=wide.matches&&walk.readyState>=3;
+   const living=document.documentElement.classList.contains('modern')&&window.velitaModern?.live; // Modern goes through its own arches
+   let filmed=!living&&wide.matches&&walk.readyState>=3;
    if(filmed){walk.currentTime=0;await walk.play().catch(()=>{filmed=false})}
-   if(!filmed){hall.style.setProperty('--lightX',wide.matches?'65%':'51.5%');hall.style.setProperty('--lightY',wide.matches?'58%':'64%')}
+   if(!filmed&&!living){hall.style.setProperty('--lightX',wide.matches?'65%':'51.5%');hall.style.setProperty('--lightY',wide.matches?'58%':'64%')}
    section.classList.toggle('filmed',filmed);section.classList.add('walking');
-   await wait(filmed?1450:1050);
+   await (living?velitaModern.walk():wait(filmed?1450:1050));
    white.classList.add('on');await wait(520);
    go('preview');
    await wait(120);
@@ -104,7 +109,9 @@
   dispatchEvent(new Event('resize'));
  }
  addEventListener('hashchange',()=>show(location.hash.slice(1)));
- q('#leave').onclick=()=>{go('home');scrollTo({top:0,behavior:'instant'});q('#mast .signature').focus({preventScroll:true})};
+ q('#leave').onclick=()=>{
+  go('home');scrollTo({top:0,behavior:'instant'});q('#mast .signature').focus({preventScroll:true});
+ };
 
  // The floating window rests in one of four corners.
  const box=q('#float'),grip=q('#grip');

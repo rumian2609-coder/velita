@@ -140,3 +140,14 @@ test('a lost connection keeps what was typed',async()=>{
  await page.waitForFunction(()=>document.querySelector('#demoError').textContent.includes('connection'),null,{timeout:30000})
  assert.equal(await page.inputValue('#demoPin'),'2580')
 })
+
+test('visitors get Classic only, and the workspace links to Modern',async()=>{
+ const {page:w,errors,shot}=await open('/workspace/#links','studio-uid')
+ const link=w.locator('.page-link a',{hasText:'Modern homepage'})
+ assert.equal(await link.getAttribute('href'),'https://www.velita.co/modern/');await shot('ws-links')
+ const {page:s}=await open('/')
+ assert.equal(await s.isVisible('.looks'),false);assert.equal(await s.locator('html.modern').count(),0)
+ await s.goto(base+'/modern/');await s.waitForURL('**/?look=modern')
+ assert.equal(await s.isVisible('.looks'),true);assert.equal(await s.locator('html.modern').count(),1)
+ assert.deepEqual(errors,[])
+})
