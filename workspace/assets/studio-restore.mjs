@@ -1,11 +1,15 @@
-// Reads the file made by "Download records" and works out what can be added to the open workspace.
+import {writeArchive,openArchive,isArchive} from './studio-archive.mjs?v=1';
+
+// Reads a workspace backup, with or without attached files, and works out what can be added to the open workspace.
 // Nothing here changes existing records. The caller adds the planned records and saves them.
 const taskStatuses=['To do','Verify','Done']
 const expenseTypes=['Purchase','Subscription']
 const vatRates=['21%','9%','0%','Other']
 const frequencies=['Weekly','Monthly','Quarterly','Yearly','Custom']
 const units=['day','week','month','year']
-const maxFileSize=10000000
+const kinds=['Invoice','Receipt','Credit note','Statement','Contract','Other']
+const maxRecordsSize=10000000,maxAttachmentSize=20000000
+const recordsName='Velita-workspace.json'
 
 const invalid=message=>Object.assign(Error(message),{code:'backup'})
 const isObject=v=>!!v&&typeof v==='object'&&!Array.isArray(v)
@@ -13,6 +17,7 @@ const isText=(v,max)=>typeof v==='string'&&!!v.trim()&&v.length<=max
 const isWhole=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max
 const isDate=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&v>='1900-01-01'&&v<='9500-12-31'&&!Number.isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v
 const isTerm=v=>isObject(v)&&isWhole(v.count,1,365)&&units.includes(v.unit)
+const isAttachment=d=>isObject(d)&&typeof d.id==='string'&&/^doc-[a-f0-9-]{36}$/.test(d.id)&&isText(d.title,200)&&kinds.includes(d.kind)&&isObject(d.file)&&isText(d.file.name,1000)&&/\.(pdf|jpe?g|png|webp|txt|csv)$/i.test(d.file.name)&&isWhole(d.file.size,1,maxAttachmentSize)
 const optional=v=>v===undefined||v===null
 
 function readTask(t,{phases,priorities}){
@@ -40,7 +45,7 @@ function readExpense(e){
  if(!isWhole(e.vat,0,e.amount)||!vatRates.includes(e.vatRate))return 'VAT'
  const foreign=!optional(e.currency)
  if(foreign&&(typeof e.currency!=='string'||!/^[A-Z]{3}$/.test(e.currency)||!isWhole(e.original,1,999999999999999)))return 'currency'
- if(!Array.isArray(e.attachments)||!e.attachments.every(d=>isObject(d)&&isObject(d.file)&&isText(d.file.name,1000)))return 'attachment list'
+ if(!Array.isArray(e.attachments)||!e.attachments.every(d=>isAttachment(d)))return 'attachment list'
  const expense={id:e.id,title:e.title,type:e.type,date:e.date,amount:e.amount,vat:e.vat,vatRate:e.vatRate,
   currency:foreign?e.currency:null,original:foreign?e.original:null,schedule:null,changes:[]}
  if(e.type==='Subscription'){
@@ -53,7 +58,7 @@ function readExpense(e){
   expense.renewal=e.renewal
   expense.changes=e.changes.map(c=>({date:c.date,price:c.price})).sort((a,b)=>a.date.localeCompare(b.date))
  }else if(!optional(e.schedule))return 'renewal schedule'
- return {expense,files:e.attachments.map(d=>d.file.name)}
+ return {expense,files:e.attachments.map(d=>({id:d.id,title:d.title,kind:d.kind,name:d.file.name,size:d.file.size}))}
 }
 
 // One bad record rejects the whole file, so a damaged backup is never restored in part.
@@ -68,6 +73,41 @@ function parseBackup(text,choices){
   return result
  })
  return {tasks:read(data.tasks,'Task',readTask),notes:read(data.notes,'Note',readNote),expenses:read(data.expenses,'Expense',readExpense)}
+}
+
+// The ID keeps names unique and lets restore match a file. The original name follows it for people browsing the ZIP.
+const fileEntry=(id,name)=>'files/'+id+'-'+name.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_')
+// getFile returns the stored file. Files that cannot be read are reported instead of stopping the backup.
+async function createBackup(text,getFile,progress=()=>{}){
+ const list=JSON.parse(text).data.expenses.flatMap(e=>e.attachments.map(d=>({d,expense:e.title})))
+ const entries=[{name:recordsName,blob:new Blob([text],{type:'application/json'})}],missing=[]
+ for(const [i,{d,expense}] of list.entries()){
+  progress(i+1,list.length)
+  try{entries.push({name:fileEntry(d.id,d.file.name),blob:await getFile(d)})}
+  catch{missing.push({name:d.file.name,expense})}
+ }
+ return {blob:await writeArchive(entries),count:entries.length-1,missing}
+}
+// Returns the records text and a reader that gives an attachment's bytes, or null if the backup does not hold it.
+async function openBackup(file){
+ if(!await isArchive(file)){
+  if(file.size>maxRecordsSize)throw invalid('This file is too large to be a records download.')
+  return {text:await file.text(),read:async()=>null}
+ }
+ const entries=await openArchive(file)
+ const records=entries.find(e=>!e.name.startsWith('__MACOSX/')&&(e.name===recordsName||e.name.endsWith('/'+recordsName)))
+ if(!records)throw invalid('This ZIP is not a Velita backup.')
+ const folder=records.name.slice(0,-recordsName.length)+'files/'
+ const files=new Map(entries.filter(e=>e.name.startsWith(folder)).map(e=>[e.name.slice(folder.length,folder.length+40),e]))
+ return {
+  text:new TextDecoder().decode(await records.read(maxRecordsSize)),
+  async read({id,size}){
+   const entry=files.get(id)
+   if(!entry)return null
+   if(entry.size!==size)throw invalid('This backup file is damaged or incomplete.')
+   return entry.read(maxAttachmentSize)
+  }
+ }
 }
 
 const fold=s=>s.trim().toLowerCase()
@@ -108,6 +148,7 @@ function planRestore(backup,current){
  let nextTask=[...current.tasks,...backup.tasks].reduce((n,t)=>Math.max(n,t.id),83)
  const expenseIds=new Set(current.expenses.map(e=>e.id))
  let nextExpense=[...current.expenses,...files.keys()].reduce((n,e)=>Math.max(n,expenseNumber(e)),0)
+ const attachments=[]
  return {
   tasks:tasks.added.map(t=>{
    const id=taskIds.has(t.id)?++nextTask:t.id
@@ -118,12 +159,26 @@ function planRestore(backup,current){
   expenses:expenses.added.map(e=>{
    const id=expenseIds.has(e.id)?'expense-'+(++nextExpense):e.id
    expenseIds.add(id)
-   return {...e,id,attachments:[]}
+   const restored={...e,id,attachments:[]}
+   for(const file of files.get(e))attachments.push({...file,expense:restored})
+   return restored
   }),
+  attachments,
   same:tasks.same+notes.same+expenses.same,
   kept:[...tasks.kept,...expenses.kept].map(item=>item.title),
-  files:expenses.added.flatMap(e=>files.get(e).map(name=>({name,expense:e.title})))
+  missing:[]
  }
 }
+// Puts the files held by the backup on the expenses being restored and lists the ones it does not hold.
+// Each gets a new ID, so it can never replace a file that is already stored.
+async function attachFiles(plan,read,progress=()=>{}){
+ for(const [i,{id,size,name,title,kind,expense}] of plan.attachments.entries()){
+  progress(i+1,plan.attachments.length)
+  const bytes=await read({id,size})
+  if(bytes)expense.attachments.push({id:'doc-'+crypto.randomUUID(),file:new File([bytes],name),link:expense.id,title,kind})
+  else plan.missing.push({name,expense:expense.title})
+ }
+ return plan
+}
 
-export {maxFileSize,parseBackup,planRestore,nextExpenseId}
+export {createBackup,openBackup,parseBackup,planRestore,attachFiles,nextExpenseId}

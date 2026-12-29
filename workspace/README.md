@@ -6,15 +6,15 @@ The workspace entry point is assets/access.mjs. The UI is in assets/studio.mjs a
 
 Records use a separate namespace for each signed-in UID. The storage badge indicates whether this browser is saving locally or syncing to the account. Local IndexedDB storage requires the same browser profile and origin, and clearing site data can remove it. Only enable cloud writes after confirming the deployed Firestore rules restrict the workspace document and its file chunks to the intended staff UID. When first connecting, local records are copied only into an empty remote workspace. If the account already has synced records, the workspace shows a notice with any records saved only in that browser. They can be downloaded with their files or added next to the synced records, which are never changed (assets/older-records.mjs). A synced record with the same task title, or the same expense description, date and amount, counts as already copied.
 
-Import checklist reads task records from a private JSON file, skips duplicate titles and keeps existing notes and expenses. A records download contains metadata only. Download original files from their expense entries.
+Import checklist reads task records from a private JSON file, skips duplicate titles and keeps existing notes and expenses. Download backup makes one ZIP (assets/studio-archive.mjs) with Velita-workspace.json and every attached file under files/. A file that cannot be read is named in the dialog and left out. Download records only gives the JSON by itself, without the files.
 
-Restore from download (assets/studio-restore.mjs) reads that file and adds its tasks, notes and expenses to the open workspace. The whole file is rejected if any record is invalid. Records already in the workspace are never changed or removed: exact copies are skipped, a task with the same title or an expense with the same number and description keeps its current version, and the dialog names those before anything is saved. Attached files, activity and preferences are not restored; the dialog lists the files to attach again.
+Restore (assets/studio-restore.mjs) reads either file and adds its tasks, notes and expenses to the open workspace, with the attached files a ZIP holds. The whole backup is rejected if a record is invalid or a file is damaged. Records already in the workspace are never changed or removed: exact copies are skipped, a task with the same title or an expense with the same number and description keeps its current version, and the dialog names those before anything is saved. Files are only added with the expenses being restored. Activity and preferences are not restored; files missing from the backup are listed to attach again.
 
 Old browser records remain at /workspace/archive/ under the original per-user storage key. They are separate from the current workspace.
 
 ## Customers
 
-The Customers page (assets/customers.mjs, storage in assets/customers-store.mjs) holds the logins, demo websites and notes behind "Your demo" on velita.co. It saves each change straight to Firestore, apart from the workspace record, so a records download does not include customers.
+The Customers page (assets/customers.mjs, storage in assets/customers-store.mjs) holds the logins, demo websites and notes behind "Your demo" on velita.co. It saves each change straight to Firestore, apart from the workspace record, so backups and records downloads do not include customers.
 
 - velitaCustomers/{id} holds a customer's name, username and PIN. Only the studio account can read it.
 - velitaLogins/{hash} points a hashed username and PIN at a demo.
