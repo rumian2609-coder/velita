@@ -56,7 +56,7 @@ function sheet(path){
  return new Promise((resolve,reject)=>{
   const link=document.createElement('link')
   link.rel='stylesheet'
-  link.href='/workspace/assets/'+path+'?v=4'
+  link.href='/workspace/assets/'+path+'?v=5'
   link.media='not all'
   link.onload=()=>resolve(link)
   link.onerror=()=>{link.remove();reject(new Error('Style unavailable'))}
@@ -70,7 +70,7 @@ async function open(user){
  password.value=''
  try{
   const [studio,store,customers,layout,finance,people]=await Promise.all([
-   import('./studio.mjs?v=9'),openStorage(app,user.uid),openCustomers(app),
+   import('./studio.mjs?v=10'),openStorage(app,user.uid),openCustomers(app),
    sheet('studio.css'),sheet('finance.css'),sheet('customers.css')
   ])
   if(auth.currentUser?.uid!==user.uid){location.reload();return}
