@@ -6,8 +6,8 @@
   const phone = matchMedia('(max-width: 700px)');
   const fine = matchMedia('(hover: hover) and (pointer: fine)');
   const clamp = (n,low=0,high=1) => Math.min(high,Math.max(low,n));
-  const mast=$('#mast'), menu=$('#menu'), toggle=$('#toggle'), hero=$('.hero'), studio=$('#studio'), work=$('#work'), contact=$('#contact');
-  const sections=[work,studio,contact];
+  const mast=$('#mast'), menu=$('#menu'), toggle=$('#toggle'), hero=$('.hero'), studio=$('#studio'), work=$('#work'), demo=$('#demo'), contact=$('#contact');
+  const sections=[work,demo,studio,contact];
   const links=$$('.desktop a');
   const clock=$('time');
   const localTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Amsterdam', hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -24,7 +24,6 @@
   }
   function showMenu(open) {
     mast.classList.toggle('expanded',open);
-    mast.classList.remove('down');
     toggle.setAttribute('aria-expanded',String(open));
     toggle.querySelector('span').textContent=open?'Close':'Menu';
     menu.inert=!open;
@@ -34,7 +33,6 @@
   mast.addEventListener('click',e=>{if(e.target.closest('a') && !menu.inert) showMenu(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.inert){showMenu(false);toggle.focus()}});
   phone.addEventListener('change',()=>showMenu(false));
-  mast.addEventListener('focusin',()=>mast.classList.remove('down'));
 
   const copy=$('#copy'), message=copy.querySelector('span');
   let toast;
@@ -63,7 +61,7 @@
     },{rootMargin:'0px 0px -7% 0px'});
     $$('.reveal').forEach(block=>{block.classList.add('ready');observer.observe(block)});
   }
-  let reference=0,scrollPending=false,heroActive=true,velaActive=false;
+  let scrollPending=false,heroActive=true,velaActive=false;
   const paper=$('.paper'),closeup=$('.closeup');
   function layout(){
     scrollPending=false;
@@ -71,14 +69,7 @@
     const rects=sections.map(el=>el.getBoundingClientRect());
     const mark=mast.offsetHeight*.57;
     const active=rects.findIndex(r=>r.top<=h*.44&&r.bottom>h*.44);
-    if(Math.abs(pos-reference)>8){
-      if(menu.inert){
-        mast.classList.toggle('down',pos>reference && pos>mast.offsetHeight*1.35 && pos+h<document.body.scrollHeight-4 && !mast.matches(':has(:focus-visible)'));
-      }
-      reference=pos;
-    }
-    if(pos<10)mast.classList.remove('down');
-    mast.classList.toggle('onLight',rects[0].top<=mark&&rects[1].bottom>mark);
+    mast.classList.toggle('onLight',[0,2].some(i=>rects[i].top<=mark&&rects[i].bottom>mark));
     mast.classList.toggle('away',pos>60);
     links.forEach((link,i)=>{
       if(i===active)link.setAttribute('aria-current','location');
@@ -91,10 +82,9 @@
     hero.style.setProperty('--visibility',reduced.matches?'1':clamp(1-1.95*progress));
     hero.style.setProperty('--zoom',1+(reduced.matches?0:.18*progress));
     hero.style.setProperty('--foot',pos>70?'hidden':'visible');
-    [null,paper,closeup].forEach((frame,i)=>{
-      if(!frame)return;
+    [null,null,paper,closeup].forEach((frame,i)=>{
       const travel=reduced.matches?0:clamp((h*.5-rects[i].top-rects[i].height*.5)/(h+rects[i].height),-.5,.5);
-      frame.style.setProperty('--pan',travel*10+'%');
+      if(frame)frame.style.setProperty('--pan',travel*10+'%');
       sections[i].style.setProperty('--turn',travel*155+'deg');
     });
     if(heroActive||velaActive)startFrame();
@@ -162,7 +152,7 @@
     const dt=Math.min(.05,(now-previous)/1000);
     previous=now;
     let more=false;
-    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open]")){
+    if(heroActive&&!reduced.matches&&!document.querySelector("dialog[open],.view:not([hidden]),html.modern")){
       more=true;
       const f=1-Math.exp(-4.4*dt);
       mx+=(tx-mx)*f;my+=(ty-my)*f;
@@ -193,7 +183,7 @@
   fit();paint();spinState();layout();
 
   // Original quiet, slowly evolving four-chord loop. No audio until requested.
-  const sound=$('.sound'), soundText=$('.soundText');
+  const sound=$('.sound'), soundText=$('.soundText'), menuSound=$('.menuSound');
   let ac,bus,delay,loop,playing=false,beat=0;
   const chords=[[146.83,220,277.18,329.63,369.99],[123.47,185,220,293.66,369.99],[98,146.83,220,246.94,369.99],[110,164.81,220,277.18,329.63]];
   function voice(hz,start,length,gain,attack){
@@ -213,20 +203,18 @@
     });
     [0,2,4,3].forEach((j,i)=>voice(chord[(j+beat)%5]*2,now+[.02,1.7,3.99,5.6][i],4,.029,.045));
   }
+  // Each look has its own sound: these chords, or the low chord of Modern.
   function setSound(on){
-    clearInterval(loop);
-    playing=on;sound.setAttribute('aria-pressed',String(on));soundText.textContent=on?'Sound on':'Sound off';
-    if(on){
-      ac.resume().catch(()=>{setSound(false);soundText.textContent='Unavailable'});
-      bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(.38,ac.currentTime,.25);
-      bar();loop=setInterval(bar,7600);
-    }else if(ac){
-      bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(0,ac.currentTime,.1);
-      const old=ac;ac=null;setTimeout(()=>old.close(),490);
-    }
+    playing=on;
+    for(const b of [sound,menuSound])b.setAttribute('aria-pressed',String(on));
+    soundText.textContent=menuSound.textContent=on?'Sound on':'Sound off';
+    const modern=document.documentElement.classList.contains('modern');
+    window.velitaModern?.sound(on&&modern);
+    playChords(on&&!modern);
   }
-  sound.onclick=()=>{
-    try{
+  function playChords(on){
+    clearInterval(loop);
+    if(on){
       if(!ac){
         const AudioEngine=window.AudioContext||window.webkitAudioContext;
         ac=new AudioEngine();
@@ -235,9 +223,20 @@
         const echo=ac.createGain();echo.gain.value=.29;
         delay.connect(echo);echo.connect(delay);echo.connect(bus);
       }
-      setSound(!playing);
-    }catch{soundText.textContent='Unavailable';sound.setAttribute('aria-label','Audio unavailable')}
+      ac.resume().catch(()=>{setSound(false);soundText.textContent=menuSound.textContent='Unavailable'});
+      bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(.38,ac.currentTime,.25);
+      bar();loop=setInterval(bar,7600);
+    }else if(ac){
+      bus.gain.cancelScheduledValues(ac.currentTime);bus.gain.setTargetAtTime(0,ac.currentTime,.1);
+      const old=ac;ac=null;setTimeout(()=>old.close(),490);
+    }
+  }
+  sound.onclick=()=>{
+    try{setSound(!playing)}catch{soundText.textContent=menuSound.textContent='Unavailable';sound.setAttribute('aria-label','Audio unavailable')}
   };
+  menuSound.onclick=()=>sound.click();
+  // The sound changes along with the look.
+  addEventListener('velita-look',()=>{if(playing)setSound(true);layout()});
   document.addEventListener('visibilitychange',()=>{
     if(!document.hidden){startFrame();tick()}
     if(playing&&ac){if(document.hidden)ac.suspend();else ac.resume()}
