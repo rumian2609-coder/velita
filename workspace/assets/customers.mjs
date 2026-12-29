@@ -206,7 +206,7 @@ export function customersPage(ui,store,uid){
   notify(old?'Customer saved':esc(name)+' added')
  }
  function invite(c){
-  return `Hi ${c.name},\n\nYour demo website is ready to look at.\n\nOpen: https://www.velita.co/#demo\nUsername: ${c.username}\nPIN: ${c.pin}\n\nYou can leave notes on it with the small Velita window in the corner.\n\nVelita`
+  return `Hi ${c.name},\n\nYour demo website is ready to look at.\n\nOpen: https://www.velita.co/demo\nUsername: ${c.username}\nPIN: ${c.pin}\n\nYou can leave notes on it with the small Velita window in the corner.\n\nVelita`
  }
 
  // View the site at full size, with the customer's notes beside it.
