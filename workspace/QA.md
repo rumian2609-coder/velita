@@ -23,7 +23,7 @@ npx playwright install chromium
 npm test
 ```
 
-**Browser tests (47), `tests/browser/`.** These open the real sign-in page and workspace in Chromium. Firebase is replaced by an in-memory fake, and any request to another host is blocked and fails the test, so live data is never touched.
+**Browser tests (75), `tests/browser/`.** These open the real sign-in page, workspace and planner in Chromium. Firebase is replaced by an in-memory fake, and any request to another host is blocked and fails the test, so live data is never touched.
 
 | File | Covers |
 | --- | --- |
@@ -32,8 +32,9 @@ npm test
 | `expenses.spec.mjs` | Amounts, VAT, totals, foreign currency, renewals and price changes, attachment upload, preview, download, relabelling and deletion |
 | `local-copy.spec.mjs` | Copying earlier browser records and files into an empty account, and adding them beside synced records |
 | `backup.spec.mjs` | Downloading a backup and restoring its records and files into an empty workspace |
+| `planner.spec.mjs` | The planner at `/planner/`: every page and sheet, plans typed as a sentence, repeats, undo, focus, backup, sharing between two devices, working offline, phone to laptop sizes, and its link in the workspace |
 
-**Node tests (48), `tests/*.test.mjs`.** 28 cover backups, restoring and older browser records. The rest mostly cover the archived dashboard: its data rules, storage, backups and account changes. They also check redirects and that the workspace's files exist.
+**Node tests (50), `tests/*.test.mjs`.** 28 cover backups, restoring and older browser records. The rest mostly cover the archived dashboard: its data rules, storage, backups and account changes. They also check redirects and that the files of the workspace and the planner exist.
 
 **Customer tests, `tests/customers/`.** These cover the Customers page and customer logins against a local Firestore emulator. They need Java and are run by hand, not on every push. README.md has the steps.
 

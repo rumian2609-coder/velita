@@ -14,6 +14,14 @@ Tests and known bugs are described in QA.md.
 
 Old browser records remain at /workspace/archive/ under the original per-user storage key. They are separate from the current workspace.
 
+## Planner
+
+The personal planner at /planner/ is its own small website, opened from the sidebar and the Links page in a new tab. It shares nothing with the workspace's look or code. It is plain files with no build step: core.js holds the plans and their rules, planet.js draws the planet, ui.js the small drawings, app.js the pages, sync.js the sharing between devices and sw.js the offline copy.
+
+Plans are saved in the browser first, so it works without an account or a connection. When someone signs in with a workspace account, sync.js also keeps one record at velitaStaff/{uid}/attachments/planner-0 and joins changes from each device. The existing Firestore rules already limit it to the studio account. A workspace backup does not include it; the planner has its own Save a copy.
+
+After changing a planner file, run `npm run test:node` in workspace/tests. It says which mark planner/index.html needs so that browsers fetch the new files.
+
 ## Customers
 
 The Customers page (assets/customers.mjs, storage in assets/customers-store.mjs) holds the logins, demo websites and notes behind "Your demo" on velita.co. It saves each change straight to Firestore, apart from the workspace record. Download backup adds them to the ZIP as Velita-customers.json, with uploaded pages under sites/, including usernames and PINs, so keep that file private. Download records only leaves them out. Restoring (assets/customer-backup.mjs) adds only customers whose username and ID are not in use, with the same login, access setting, website and notes.

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-look="plum">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbit planner</title>
+<meta name="description" content="A planner where your day circles a living planet. Plans, lists, habits and goals, on laptop and phone.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d0a18">
+<meta name="color-scheme" content="dark light">
+<meta name="apple-mobile-web-app-title" content="Orbit">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no, date=no, address=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="planner.css?v=56e4313d19">
+</head>
+<body data-look="plum">
+<div id="sky" aria-hidden="true"><canvas id="stars"></canvas></div>
+<div id="back" aria-hidden="true"><i id="plain"></i><canvas id="scene"></canvas></div>
+<a class="skip" href="#main">Skip to your day</a>
+<header id="top"><a class="brand" href="#today"><i></i>Orbit</a><span><button type="button" class="ib" data-a="search" aria-label="Search" title="Search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.500 15.500L20 20"/></svg></button><button type="button" id="you" class="ib" data-a="you" aria-label="You: name, look and backup" title="You"></button></span></header>
+<nav id="tabs" aria-label="Pages"></nav>
+<main id="main" tabindex="-1"></main>
+<dialog id="sheet"><div class="grab" aria-hidden="true"></div><div id="sheetbody" tabindex="-1"></div></dialog>
+<div id="toast" role="status"></div>
+<noscript><p style="padding:20vh 24px;text-align:center;color:#fff;font:18px sans-serif">Turn on JavaScript to open your planner.</p></noscript>
+<script src="core.js?v=56e4313d19"></script>
+<script src="ui.js?v=56e4313d19"></script>
+<script src="planet.js?v=56e4313d19"></script>
+<script src="app.js?v=56e4313d19"></script>
+</body>
+</html>

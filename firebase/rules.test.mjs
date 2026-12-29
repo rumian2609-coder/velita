@@ -56,6 +56,21 @@ test('the owner can save and reopen records and attachments through the workspac
  assert.deepEqual(new Uint8Array(await saved.arrayBuffer()),new Uint8Array(await file.arrayBuffer()))
 })
 
+// The planner at /planner/ keeps one record beside the workspace's files.
+test('the owner can keep the planner, up to one record in size, and nobody else can reach it',async()=>{
+ const planner=db=>doc(db,'velitaStaff',uid,'attachments','planner-0')
+ const body=n=>({body:Bytes.fromUint8Array(new Uint8Array(n).fill(7))})
+ await setDoc(planner(owner.db),body(393216))
+ assert.equal((await getDoc(planner(owner.db))).data().body.toUint8Array().length,393216)
+ await refused(setDoc(planner(owner.db),body(393217)))
+ await refused(setDoc(planner(owner.db),{...body(10),more:1}))
+ for(const {db} of [visitor,other]){
+  await refused(getDoc(planner(db)))
+  await refused(setDoc(planner(db),body(10)))
+  await refused(deleteDoc(planner(db)))
+ }
+})
+
 for(const [who,{app,db}] of [['a signed-out visitor',visitor],['another signed-in account',other]]){
  test(who+' cannot read the owner’s records or attachments',async()=>{
   await refused(getDoc(record(db)))

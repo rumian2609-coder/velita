@@ -7,7 +7,7 @@ Nothing in this folder deploys the rules, and the file does not update itself. A
 The workspace's synced records are stored in Firestore, under two paths that only the studio account can use:
 
 - `velitaStaff/{uid}` holds tasks, notes, expenses and history.
-- `velitaStaff/{uid}/attachments/{part}` holds uploaded files, split into pieces. Firebase Storage is not used.
+- `velitaStaff/{uid}/attachments/{part}` holds uploaded files, split into pieces. Firebase Storage is not used. The part named `planner-0` is the record of the planner at `/planner/`.
 
 The customer demo rules in the same file are described in `workspace/README.md` and tested in `workspace/tests/customers`.
 

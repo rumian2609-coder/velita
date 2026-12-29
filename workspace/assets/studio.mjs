@@ -623,6 +623,7 @@ const paths={
  business:'M4 7h16q1.5 0 1.5 1.5v10Q21.5 20 20 20H4q-1.5 0-1.5-1.5v-10Q2.5 7 4 7ZM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 11q9 5 18 0M12 12.5v3',
  finance:'M20 7H5a2 2 0 1 1 0-4h13v4M3 5v13a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3m0-5V8a1 1 0 0 0-1-1m1 4h-4a2.5 2.5 0 0 0 0 5h4Zm-3.5 2.5h.2',
  activity:'M2 12h5l3-9 4.5 18 3-9H22',
+ planner:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM7.2 13.6C3.9 15.800 2 17.600 2.500 18.500c.8 1.400 5.700-.4 11-3.500s8.900-6.700 8.100-8.100c-.5-.9-3-.4-6.400 1',
  panel:'M4 4h16q1.5 0 1.5 1.5v13Q21.5 20 20 20H4q-1.5 0-1.5-1.5v-13Q2.5 4 4 4ZM9 4v16',
  menu:'M3 5h18M3 12h18M3 19h18', chevron:'m9 6 6 6-6 6', right:'M3.5 12h17M14 5.5l6.5 6.5-6.5 6.5',
  search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Zm-2.2 5.3L21 21',
@@ -658,7 +659,8 @@ function sidebar(){
  $('#rail').innerHTML=`<div class="brandline"><button class="brand" data-action="go" data-value="overview" aria-label="Velita overview">Velita</button>
  <button class="icon closeMenu" data-action="sidebar" aria-label="Close navigation">${icon('close')}</button></div>
  <nav aria-label="Main"><h2 class="caps">Workspace</h2>${links(['overview','projects','tracker','notes','customers'])}
- <h2 class="caps">Studio</h2>${links(['business','finance','links','activity'])}</nav>
+ <h2 class="caps">Studio</h2>${links(['business','finance','links','activity'])}
+ <h2 class="caps">Personal</h2><a href="/planner/" target="_blank" rel="noopener">${icon('planner')}Planner${icon('out',14)}</a></nav>
  <div class="silk" aria-hidden="true"></div>
  <button class="user" aria-label="Workspace preferences" data-action="profile"><span class="avatar">${initials}</span><span>${esc(user.displayName||"Velita")}<small>Workspace account</small></span>${icon('settings',17)}</button>`
  $('#top').innerHTML=`<button class="icon" data-action="sidebar" aria-label="Toggle navigation" aria-controls="rail">${icon(isMobile()?'menu':'panel',19)}</button>
@@ -762,7 +764,8 @@ const siteBase='https://www.velita.co/'
 const destinations=[
  ['Home','','Velita'],['Modern homepage','modern/','Velita'],['Studio','studio','Velita'],['Work','work','Velita'],['Your demo','demo','Velita'],['Contact','contact','Velita'],['404 page','404.html','Velita'],
  ['App privacy policy','app-privacy/','App & legal'],['Delete account','delete-account/','App & legal'],
- ['Workspace sign-in','workspace/','Workspace access'],['Previous records','workspace/archive/','Workspace access']
+ ['Workspace sign-in','workspace/','Workspace access'],['Previous records','workspace/archive/','Workspace access'],
+ ['Planner','planner/','Personal']
 ]
 function pageLink(item,copy=true){
  const [title,path]=item,url=siteBase+path
@@ -773,7 +776,7 @@ function linksPage(){
  const termsTask=tasks.find(t=>t.phase==="Legal & security"&&/draft terms/i.test(t.title))
  const terms=`<button class="terms-task" data-action="${termsTask?"task":"addTerms"}" data-value="${termsTask?.id||""}"><span>Terms &amp; conditions<small>Unpublished · ${termsTask?"Open draft task":"Create draft task"}</small></span>${icon('chevron',16)}</button>`
  const internal=Object.keys(pages).filter(k=>k!=='links').map(k=>`<button data-action="go" data-value="${k}">${icon(k,17)}${pages[k]}${icon('chevron',15)}</button>`).join('')
- return heading('Studio <em>links</em>','Open a page or copy its address.')+`<div class="links-grid"><div>${section('Velita')}</div><div>${section('App & legal',terms)}${section('Workspace access')}</div></div><section class="card link-section shortcuts"><h2>Workspace</h2><div>${internal}</div></section>`
+ return heading('Studio <em>links</em>','Open a page or copy its address.')+`<div class="links-grid"><div>${section('Velita')}</div><div>${section('App & legal',terms)}${section('Workspace access')}${section('Personal')}</div></div><section class="card link-section shortcuts"><h2>Workspace</h2><div>${internal}</div></section>`
 }
 async function copyLink(url){
  try{await navigator.clipboard.writeText(url);notify('Link copied')}
