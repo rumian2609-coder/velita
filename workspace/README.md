@@ -10,6 +10,8 @@ Import checklist reads task records from a private JSON file, skips duplicate ti
 
 Restore (assets/studio-restore.mjs) reads either file and adds its tasks, notes and expenses to the open workspace, with the attached files a ZIP holds. The whole backup is rejected if a record is invalid or a file is damaged. Records already in the workspace are never changed or removed: exact copies are skipped, a task with the same title or an expense with the same number and description keeps its current version, and the dialog names those before anything is saved. Files are only added with the expenses being restored. Activity and preferences are not restored; files missing from the backup are listed to attach again.
 
+Tests and known bugs are described in QA.md.
+
 Old browser records remain at /workspace/archive/ under the original per-user storage key. They are separate from the current workspace.
 
 ## Customers
